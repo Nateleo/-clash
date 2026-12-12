@@ -17,7 +17,7 @@ env:
 
 jobs:
   build:
-    name: ${{ matrix.platform }}-${{ matrix.arch }}
+    name: ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -26,12 +26,18 @@ jobs:
           - platform: windows
             os: windows-2022
             arch: amd64
+            label: Windows-x64
+            name_suffix: windows-x64
           - platform: macos
             os: macos-15-intel
             arch: amd64
+            label: macOS-Intel-x64
+            name_suffix: macos-Intel-x64
           - platform: macos
             os: macos-latest
             arch: arm64
+            label: macOS-M-arm64
+            name_suffix: macos-M-arm64
 
     steps:
       - name: Configure HTTPS submodules
@@ -90,10 +96,25 @@ jobs:
           FLUTTER_MACOS_ARM64_ONLY: ${{ matrix.platform == 'macos' && matrix.arch == 'arm64' }}
         run: dart tool/package.dart ${{ matrix.platform }} --env stable --tag "$RELEASE_TAG" -v
 
+      - name: Rename installer artifacts
+        shell: bash
+        env:
+          OLD_SUFFIX: ${{ matrix.platform }}-${{ matrix.arch }}
+          NEW_SUFFIX: ${{ matrix.name_suffix }}
+        run: |
+          shopt -s nullglob
+          for f in dist/FlClash-*.exe dist/FlClash-*.zip dist/FlClash-*.dmg; do
+            target="${f/-${OLD_SUFFIX}/-${NEW_SUFFIX}}"
+            if [ "$f" != "$target" ]; then
+              mv "$f" "$target"
+            fi
+          done
+          ls -la dist/
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: installer-${{ matrix.platform }}-${{ matrix.arch }}
+          name: installer-${{ matrix.label }}
           path: ./dist
           overwrite: true
 
