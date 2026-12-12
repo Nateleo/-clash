@@ -76,6 +76,16 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           ? appLocalizations.editDashboard
           : appLocalizations.dashboard,
       actions: [
+        if (!editing)
+          AppBarActionButton(
+            data: IconButtonData(
+              glyph: AppGlyphs.verified,
+              tooltip: appLocalizations.claudeEnv,
+              onPressed: () => ref
+                  .read(currentPageLabelProvider.notifier)
+                  .toPage(PageLabel.claudeEnv),
+            ),
+          ),
         if (!editing) const LiveStatusButton(),
         if (editable && !editing)
           AppBarActionButton(
