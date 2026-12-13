@@ -6,7 +6,7 @@ on:
       tag:
         description: 'Release version tag (e.g. v0.9.5-claude.1)'
         required: false
-        default: 'v0.9.5-claude.1'
+        default: 'v0.9.5-claude.3'
   push:
     tags:
       - 'v*'
@@ -58,6 +58,34 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
+
+      - name: Ensure unzip (Windows)
+        if: startsWith(matrix.os, 'windows')
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            bin_dir="$(cygpath -u "$RUNNER_TEMP")/bin"
+            mkdir -p "$bin_dir"
+            cat <<'EOF' > "$bin_dir/unzip"
+          #!/bin/sh
+          set -eu
+          archive=""
+          dest="."
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) [ -z "$archive" ] && archive="$1"; shift ;;
+            esac
+          done
+          archive="$(cygpath -w "$archive")"
+          dest="$(cygpath -w "$dest")"
+          mkdir -p "$dest"
+          exec /c/Windows/System32/tar.exe -xf "$archive" -C "$dest"
+          EOF
+            chmod +x "$bin_dir/unzip"
+            cygpath -w "$bin_dir" >> "$GITHUB_PATH"
+          fi
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
