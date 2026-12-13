@@ -16,21 +16,10 @@ env:
 jobs:
   check-windows:
     runs-on: windows-2022
-    permissions:
-      contents: read
-      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Collect Flutter test failures from the previous Windows build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run view 49089985743 --repo Nateleo/-clash --job 151004083935 --log-failed |
-            Select-String -Pattern '00:\d\d \+|TimeoutException|Exception:|StateError|Error:|Bad state|Expected:|Actual:|Which:|location_session_test.dart \d+|PipeException' |
-            ForEach-Object { $_.Line } | Set-Content -Path flutter-test.txt
-          exit 0
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: stable
@@ -41,6 +30,42 @@ jobs:
           cp lib/features/claude_env/desktop/{browser_pipe,geo_target,location_browser,virtual_position}.dart "$RUNNER_TEMP/browser-check/"
           cd "$RUNNER_TEMP/browser-check"
           sed -i 's@unawaited(_process.stderr.drain<void>());@_process.stderr.listen(stderr.add);@' browser_pipe.dart
+          cat > relay.txt <<'RELAY'
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.IO;
+          using System.Threading;
+          public static class ChromeRelay {
+            public static void Copy(Stream input, Stream output, string name, ManualResetEvent done) {
+              var thread = new Thread(() => {
+                try {
+                  var buffer = new byte[16384];
+                  int count;
+                  while ((count = input.Read(buffer, 0, buffer.Length)) > 0) {
+                    Console.Error.WriteLine(name + count);
+                    output.Write(buffer, 0, count);
+                    output.Flush();
+                  }
+                } catch (Exception ex) { Console.Error.WriteLine(ex.Message); }
+                finally { done.Set(); }
+              });
+              thread.IsBackground = true;
+              thread.Start();
+            }
+          }
+          '@
+            $done = [Threading.ManualResetEvent]::new($false)
+            [ChromeRelay]::Copy([Console]::OpenStandardInput(),$read,'up:',$done)
+            [ChromeRelay]::Copy($write,[Console]::OpenStandardOutput(),'down:',$done)
+            [void]$done.WaitOne()
+          RELAY
+          python - <<'PYTHON'
+          from pathlib import Path
+          f=Path('browser_pipe.dart')
+          s=f.read_text()
+          s=s[:s.index('  $up =')]+Path('relay.txt').read_text()+s[s.index('} finally {'):]
+          f.write_text(s)
+          PYTHON
           cat > check.dart <<'DART'
           import 'browser_pipe.dart';
           import 'geo_target.dart';
@@ -58,6 +83,7 @@ jobs:
             if (browser.failed || browser.cleanupFailed) throw StateError('Cleanup failed');
           }
           DART
+          set -o pipefail
           dart check.dart 2>&1 | tee "$GITHUB_WORKSPACE/chrome-test.txt"
           exit "${PIPESTATUS[0]}"
       - uses: actions/upload-artifact@v4
@@ -65,7 +91,6 @@ jobs:
         with:
           name: windows-check
           path: |
-            flutter-test.txt
             chrome-test.txt
           retention-days: 1
 
