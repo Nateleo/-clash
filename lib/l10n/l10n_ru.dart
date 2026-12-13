@@ -4288,4 +4288,88 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Монитор Claude';
+
+  @override
+  String get geoTitle => 'Отдельное окно Chrome';
+
+  @override
+  String get geoNetwork => 'Настройки сети';
+
+  @override
+  String get geoSystem => 'Другие настройки среды';
+
+  @override
+  String get geoInfo =>
+      'Доступ к реальной геопозиции отключён. Сайты получат только координаты вблизи города выхода или отказ. Часовой пояс и форматы зависят от выхода. Язык и шрифты сохраняются.';
+
+  @override
+  String get geoNotice =>
+      'Запуск Chrome включает глобальный режим, системный прокси и TUN. При отмене или смене узла окно закроется, временные сеансы удалятся и настройки восстановятся.';
+
+  @override
+  String get geoStart => 'Настроить среду';
+
+  @override
+  String get geoLaunchChrome => 'Запустить Chrome';
+
+  @override
+  String get geoReady => 'Готово';
+
+  @override
+  String get geoStop => 'Закрыть и восстановить';
+
+  @override
+  String get geoNetworkCheck => 'Проверка прокси и TUN…';
+
+  @override
+  String get geoLocating => 'Проверка города выхода Claude…';
+
+  @override
+  String get geoChecking => 'Проверка координат и региона…';
+
+  @override
+  String get geoClosing => 'Восстановление…';
+
+  @override
+  String get geoFailure => 'Настройка ИИ не завершена';
+
+  @override
+  String get geoStopped => 'Запустите прокси в обычном режиме.';
+
+  @override
+  String get geoBrowser =>
+      'Google Chrome не найден. Установите стабильную версию для компьютера.';
+
+  @override
+  String get geoNode => 'Выберите прокси в группе GLOBAL.';
+
+  @override
+  String get geoProxy => 'Проверьте порт Clash в системном прокси.';
+
+  @override
+  String get geoRoute =>
+      'Проверьте права, драйверы и другие VPN. Маршрут TUN не подтверждён.';
+
+  @override
+  String get geoProbe =>
+      'TUN создан, но тестовое соединение через GLOBAL не подтверждено.';
+
+  @override
+  String get geoMissing =>
+      'Не удалось проверить IP выхода Claude, координаты или часовой пояс.';
+
+  @override
+  String get geoChanged => 'Прокси или выход изменился. Повторите настройку.';
+
+  @override
+  String get geoVerifyFailed =>
+      'Не удалось открыть окно или проверить позицию. Проверьте версию и политики браузера.';
+
+  @override
+  String get geoCleanup =>
+      'Окно или временные файлы не удалось полностью удалить.';
+
+  @override
+  String get geoConflict =>
+      'Обнаружен другой прокси или авторизация порта. Настройка остановлена.';
 }

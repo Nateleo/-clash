@@ -4164,4 +4164,81 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude 환경 진단';
+
+  @override
+  String get geoTitle => 'Chrome 전용 창';
+
+  @override
+  String get geoNetwork => '네트워크 설정';
+
+  @override
+  String get geoSystem => '기타 환경 설정';
+
+  @override
+  String get geoInfo =>
+      '실제 위치는 차단되며 출구 도시 근처의 가상 위치만 제공됩니다. 실패 시 위치를 제공하지 않습니다. 시간대와 지역 형식은 출구에 맞추며 언어와 글꼴은 유지합니다.';
+
+  @override
+  String get geoNotice =>
+      'Chrome 실행 시 전역 모드, 시스템 프록시 및 TUN을 설정합니다. 취소하거나 노드를 변경하면 창을 닫고 임시 로그인을 삭제하며 설정을 복원합니다.';
+
+  @override
+  String get geoStart => '환경 설정';
+
+  @override
+  String get geoLaunchChrome => 'Chrome 실행';
+
+  @override
+  String get geoReady => '설정 완료';
+
+  @override
+  String get geoStop => '닫고 복원';
+
+  @override
+  String get geoNetworkCheck => '프록시와 TUN 확인 중…';
+
+  @override
+  String get geoLocating => 'Claude 출구 도시 확인 중…';
+
+  @override
+  String get geoChecking => '위치와 지역 설정 확인 중…';
+
+  @override
+  String get geoClosing => '복원 중…';
+
+  @override
+  String get geoFailure => 'AI 환경 설정 미완료';
+
+  @override
+  String get geoStopped => '일반 모드에서 프록시를 먼저 시작하세요.';
+
+  @override
+  String get geoBrowser => 'Google Chrome을 찾을 수 없습니다. 데스크톱용 정식 버전을 설치하세요.';
+
+  @override
+  String get geoNode => 'GLOBAL 그룹에서 프록시를 선택하세요.';
+
+  @override
+  String get geoProxy => '시스템 프록시의 Clash 포트를 확인하세요.';
+
+  @override
+  String get geoRoute => 'TUN 경로를 확인할 수 없습니다. 권한, 드라이버, 다른 VPN을 확인하세요.';
+
+  @override
+  String get geoProbe => 'TUN이 있지만 GLOBAL을 통한 테스트 연결이 확인되지 않았습니다.';
+
+  @override
+  String get geoMissing => 'Claude 출구 IP, 좌표 또는 시간대를 확인할 수 없습니다.';
+
+  @override
+  String get geoChanged => '프록시 또는 출구가 바뀌었습니다. 다시 설정하세요.';
+
+  @override
+  String get geoVerifyFailed => '창 실행 또는 위치 확인 실패. 브라우저 버전 및 정책을 확인하세요.';
+
+  @override
+  String get geoCleanup => '전용 창 또는 임시 파일을 완전히 정리하지 못했습니다.';
+
+  @override
+  String get geoConflict => '기존 프록시 또는 포트 인증이 있어 설정을 중단했습니다.';
 }

@@ -4039,4 +4039,81 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude环境监测';
+
+  @override
+  String get geoTitle => 'Chrome 专用窗口';
+
+  @override
+  String get geoNetwork => '网络设置';
+
+  @override
+  String get geoSystem => '系统其他环境设置';
+
+  @override
+  String get geoInfo =>
+      '专用 Chrome 禁用网页原生定位。定位仅返回代理出口城市的模拟坐标，无法模拟时拒绝定位。时区与区域格式随出口变化，语言和字体保持原样。';
+
+  @override
+  String get geoNotice =>
+      '启动 Chrome 前会自动配置全局代理、系统代理和虚拟网卡。取消或更换节点会关闭专用窗口，清除临时登录并恢复网络设置。';
+
+  @override
+  String get geoStart => '一键配置环境';
+
+  @override
+  String get geoLaunchChrome => '启动 Chrome';
+
+  @override
+  String get geoReady => '配置就绪';
+
+  @override
+  String get geoStop => '一键取消配置';
+
+  @override
+  String get geoNetworkCheck => '正在验证系统代理和虚拟网卡…';
+
+  @override
+  String get geoLocating => '正在核对 Claude 出口城市…';
+
+  @override
+  String get geoChecking => '正在验证窗口定位和区域设置…';
+
+  @override
+  String get geoClosing => '正在关闭并恢复…';
+
+  @override
+  String get geoFailure => 'AI 环境配置未完成';
+
+  @override
+  String get geoStopped => '请先在正常模式下启动代理。';
+
+  @override
+  String get geoBrowser => '没有找到 Google Chrome，请先安装桌面正式版。';
+
+  @override
+  String get geoNode => '请在 GLOBAL 策略组中选择可用的代理节点。';
+
+  @override
+  String get geoProxy => '系统代理没有指向 Clash 端口，请检查代理设置。';
+
+  @override
+  String get geoRoute => '未确认虚拟网卡已接管路由，请检查授权、驱动及其他 VPN。';
+
+  @override
+  String get geoProbe => '虚拟网卡已建立，但未能验证独立测试连接经过 GLOBAL 节点。';
+
+  @override
+  String get geoMissing => '无法确认 Claude 出口 IP、坐标或时区，请检查节点后重试。';
+
+  @override
+  String get geoChanged => '代理或出口已变化，请重新配置。';
+
+  @override
+  String get geoVerifyFailed => '专用窗口启动或定位复检失败，请检查浏览器版本与管理策略。';
+
+  @override
+  String get geoCleanup => '专用窗口或临时文件未完全清理，请检查窗口和临时目录。';
+
+  @override
+  String get geoConflict => '检测到已有的系统代理或端口认证。为避免覆盖，已停止配置。';
 }

@@ -7535,6 +7535,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Claude Monitor'**
   String get claudeEnv;
+
+  /// No description provided for @geoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dedicated Chrome window'**
+  String get geoTitle;
+
+  /// No description provided for @geoNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network settings'**
+  String get geoNetwork;
+
+  /// No description provided for @geoSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Other environment settings'**
+  String get geoSystem;
+
+  /// No description provided for @geoInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The dedicated window blocks native web location. Pages receive simulated coordinates near the proxy exit or no location. Time zone and formats follow the exit. Language and fonts stay unchanged.'**
+  String get geoInfo;
+
+  /// No description provided for @geoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Launching Chrome configures global mode, the system proxy and TUN. Canceling or switching nodes closes the window, clears temporary sign-ins and restores network settings.'**
+  String get geoNotice;
+
+  /// No description provided for @geoStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure environment'**
+  String get geoStart;
+
+  /// No description provided for @geoLaunchChrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch Chrome'**
+  String get geoLaunchChrome;
+
+  /// No description provided for @geoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get geoReady;
+
+  /// No description provided for @geoStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Close and restore'**
+  String get geoStop;
+
+  /// No description provided for @geoNetworkCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking system proxy and TUN…'**
+  String get geoNetworkCheck;
+
+  /// No description provided for @geoLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the Claude exit city…'**
+  String get geoLocating;
+
+  /// No description provided for @geoChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking location and regional settings…'**
+  String get geoChecking;
+
+  /// No description provided for @geoClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing and restoring…'**
+  String get geoClosing;
+
+  /// No description provided for @geoFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'AI window setup incomplete'**
+  String get geoFailure;
+
+  /// No description provided for @geoStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the proxy outside safe mode first.'**
+  String get geoStopped;
+
+  /// No description provided for @geoBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Chrome was not found. Install the stable desktop version.'**
+  String get geoBrowser;
+
+  /// No description provided for @geoNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a proxy in the GLOBAL group.'**
+  String get geoNode;
+
+  /// No description provided for @geoProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'The system proxy does not point to the Clash port. Check proxy settings.'**
+  String get geoProxy;
+
+  /// No description provided for @geoRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the TUN route. Check permissions, drivers and other VPNs.'**
+  String get geoRoute;
+
+  /// No description provided for @geoProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN exists but the test connection could not be verified through GLOBAL.'**
+  String get geoProbe;
+
+  /// No description provided for @geoMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the Claude exit IP, coordinates or time zone. Check the node and retry.'**
+  String get geoMissing;
+
+  /// No description provided for @geoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The proxy or exit changed. Configure again.'**
+  String get geoChanged;
+
+  /// No description provided for @geoVerifyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser launch or location verification failed. Check browser version and policies.'**
+  String get geoVerifyFailed;
+
+  /// No description provided for @geoCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'The window or temporary files could not be fully cleaned up.'**
+  String get geoCleanup;
+
+  /// No description provided for @geoConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing proxy settings or port authentication prevent automatic setup.'**
+  String get geoConflict;
 }
 
 class _AppLocalizationsDelegate

@@ -4086,4 +4086,81 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude環境診断';
+
+  @override
+  String get geoTitle => 'Chrome 専用ウィンドウ';
+
+  @override
+  String get geoNetwork => 'ネットワーク設定';
+
+  @override
+  String get geoSystem => 'その他の環境設定';
+
+  @override
+  String get geoInfo =>
+      '専用ウィンドウでは端末の位置情報を拒否し、出口都市付近の模擬位置のみ返します。失敗時は位置を返しません。時刻帯と書式は出口に合わせ、言語とフォントは維持します。';
+
+  @override
+  String get geoNotice =>
+      '起動時にグローバルモード、システムプロキシ、TUN を設定します。解除またはノード変更で専用ウィンドウを閉じ、一時ログインを消去して設定を戻します。';
+
+  @override
+  String get geoStart => '環境を設定';
+
+  @override
+  String get geoLaunchChrome => 'Chrome を起動';
+
+  @override
+  String get geoReady => '設定完了';
+
+  @override
+  String get geoStop => '閉じて元に戻す';
+
+  @override
+  String get geoNetworkCheck => 'プロキシと TUN を確認中…';
+
+  @override
+  String get geoLocating => 'Claude の出口都市を確認中…';
+
+  @override
+  String get geoChecking => '位置と地域設定を確認中…';
+
+  @override
+  String get geoClosing => '復元中…';
+
+  @override
+  String get geoFailure => 'AI 環境の設定が未完了です';
+
+  @override
+  String get geoStopped => '通常モードでプロキシを起動してください。';
+
+  @override
+  String get geoBrowser => 'Google Chrome が見つかりません。デスクトップ安定版をインストールしてください。';
+
+  @override
+  String get geoNode => 'GLOBAL でプロキシを選択してください。';
+
+  @override
+  String get geoProxy => 'システムプロキシの Clash ポートを確認してください。';
+
+  @override
+  String get geoRoute => 'TUN 経路を確認できません。権限、ドライバー、他の VPN を確認してください。';
+
+  @override
+  String get geoProbe => 'TUN はありますが、GLOBAL 経由のテスト接続を確認できません。';
+
+  @override
+  String get geoMissing => 'Claude の出口 IP、座標、時刻情報を確認できません。ノードを確認してください。';
+
+  @override
+  String get geoChanged => 'プロキシまたは出口が変わりました。再設定してください。';
+
+  @override
+  String get geoVerifyFailed => 'ブラウザー起動または位置確認に失敗しました。バージョンとポリシーを確認してください。';
+
+  @override
+  String get geoCleanup => '専用ウィンドウまたは一時ファイルを完全に削除できませんでした。';
+
+  @override
+  String get geoConflict => '既存のプロキシ設定またはポート認証があるため設定を停止しました。';
 }

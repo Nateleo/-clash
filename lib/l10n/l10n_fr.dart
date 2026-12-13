@@ -4341,4 +4341,88 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Moniteur Claude';
+
+  @override
+  String get geoTitle => 'Fenêtre Chrome dédiée';
+
+  @override
+  String get geoNetwork => 'Réglages réseau';
+
+  @override
+  String get geoSystem => 'Autres réglages';
+
+  @override
+  String get geoInfo =>
+      'La position native est bloquée. Seule la position simulée près de la sortie est fournie, sinon aucune. Le fuseau et les formats suivent la sortie. Langue et polices inchangées.';
+
+  @override
+  String get geoNotice =>
+      'Lancer Chrome configure le mode global, le proxy système et le TUN. Annuler ou changer de nœud ferme la fenêtre, efface les sessions temporaires et restaure les réglages.';
+
+  @override
+  String get geoStart => 'Configurer';
+
+  @override
+  String get geoLaunchChrome => 'Lancer Chrome';
+
+  @override
+  String get geoReady => 'Prêt';
+
+  @override
+  String get geoStop => 'Fermer et restaurer';
+
+  @override
+  String get geoNetworkCheck => 'Vérification du proxy et du TUN…';
+
+  @override
+  String get geoLocating => 'Vérification de la ville de sortie Claude…';
+
+  @override
+  String get geoChecking => 'Vérification de la position et de la région…';
+
+  @override
+  String get geoClosing => 'Restauration…';
+
+  @override
+  String get geoFailure => 'Configuration IA incomplète';
+
+  @override
+  String get geoStopped => 'Démarrez le proxy en mode normal.';
+
+  @override
+  String get geoBrowser =>
+      'Google Chrome est introuvable. Installez la version stable pour ordinateur.';
+
+  @override
+  String get geoNode => 'Choisissez un proxy dans GLOBAL.';
+
+  @override
+  String get geoProxy => 'Vérifiez le port Clash du proxy système.';
+
+  @override
+  String get geoRoute =>
+      'Route TUN non confirmée. Vérifiez les autorisations, les pilotes et les autres VPN.';
+
+  @override
+  String get geoProbe => 'TUN existe mais le test via GLOBAL a échoué.';
+
+  @override
+  String get geoMissing =>
+      'IP de sortie Claude, position ou fuseau non vérifiés. Vérifiez le nœud.';
+
+  @override
+  String get geoChanged =>
+      'Le proxy ou la sortie a changé. Relancez la configuration.';
+
+  @override
+  String get geoVerifyFailed =>
+      'Échec du lancement ou de la vérification. Vérifiez la version et les règles du navigateur.';
+
+  @override
+  String get geoCleanup =>
+      'La fenêtre ou les fichiers temporaires n’ont pas été entièrement supprimés.';
+
+  @override
+  String get geoConflict =>
+      'Un proxy ou une authentification de port empêche la configuration.';
 }

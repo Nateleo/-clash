@@ -14,6 +14,7 @@ import 'claude_export_image.dart';
 import 'claude_probe_cards.dart';
 import 'claude_risk_card.dart';
 import 'claude_status_board_card.dart';
+import 'desktop/location_card.dart';
 
 class ClaudeEnvView extends ConsumerStatefulWidget {
   const ClaudeEnvView({super.key});
@@ -105,39 +106,46 @@ class _ClaudeEnvViewState extends ConsumerState<ClaudeEnvView> {
             top: context.sectionsTopPadding,
             bottom: 24 + context.bottomInset,
           ),
-          child: RepaintBoundary(
-            key: _reportKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                ClaudeRiskCard(
-                  state: state,
-                  isExporting: _exporting,
-                  onToggleHideIp: notifier.setHideIp,
-                  onToggleLocalEnv: notifier.setIncludeLocalEnvironment,
-                  onRescan: () => unawaited(notifier.runFullScan()),
-                  onExportImage: () => unawaited(_handleExportImage()),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              if (system.isMacOS || system.isWindows) const LocationCard(),
+              RepaintBoundary(
+                key: _reportKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    ClaudeRiskCard(
+                      state: state,
+                      isExporting: _exporting,
+                      onToggleHideIp: notifier.setHideIp,
+                      onToggleLocalEnv: notifier.setIncludeLocalEnvironment,
+                      onRescan: () => unawaited(notifier.runFullScan()),
+                      onExportImage: () => unawaited(_handleExportImage()),
+                    ),
+                    ClaudeExitIpRow(state: state),
+                    ClaudeDetailMatrixRow(state: state),
+                    ClaudeProbeCardsRow(
+                      state: state,
+                      onRefreshAvailability: () =>
+                          unawaited(notifier.refreshAvailability()),
+                      onQueryDns: () => unawaited(notifier.runDnsCheck()),
+                      onQueryWebRtc: () => unawaited(notifier.runWebRtcCheck()),
+                    ),
+                    ClaudeDeviceCard(
+                      localEnv: state.localEnv,
+                      isScanning: state.isScanning,
+                    ),
+                    ClaudeStatusBoardCard(
+                      board: state.statusBoard,
+                      onRefresh: () => unawaited(notifier.refreshStatusBoard()),
+                    ),
+                  ],
                 ),
-                ClaudeExitIpRow(state: state),
-                ClaudeDetailMatrixRow(state: state),
-                ClaudeProbeCardsRow(
-                  state: state,
-                  onRefreshAvailability: () =>
-                      unawaited(notifier.refreshAvailability()),
-                  onQueryDns: () => unawaited(notifier.runDnsCheck()),
-                  onQueryWebRtc: () => unawaited(notifier.runWebRtcCheck()),
-                ),
-                ClaudeDeviceCard(
-                  localEnv: state.localEnv,
-                  isScanning: state.isScanning,
-                ),
-                ClaudeStatusBoardCard(
-                  board: state.statusBoard,
-                  onRefresh: () => unawaited(notifier.refreshStatusBoard()),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

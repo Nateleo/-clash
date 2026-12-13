@@ -4291,4 +4291,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude Monitor';
+
+  @override
+  String get geoTitle => 'Dedicated Chrome window';
+
+  @override
+  String get geoNetwork => 'Network settings';
+
+  @override
+  String get geoSystem => 'Other environment settings';
+
+  @override
+  String get geoInfo =>
+      'The dedicated window blocks native web location. Pages receive simulated coordinates near the proxy exit or no location. Time zone and formats follow the exit. Language and fonts stay unchanged.';
+
+  @override
+  String get geoNotice =>
+      'Launching Chrome configures global mode, the system proxy and TUN. Canceling or switching nodes closes the window, clears temporary sign-ins and restores network settings.';
+
+  @override
+  String get geoStart => 'Configure environment';
+
+  @override
+  String get geoLaunchChrome => 'Launch Chrome';
+
+  @override
+  String get geoReady => 'Ready';
+
+  @override
+  String get geoStop => 'Close and restore';
+
+  @override
+  String get geoNetworkCheck => 'Checking system proxy and TUN…';
+
+  @override
+  String get geoLocating => 'Checking the Claude exit city…';
+
+  @override
+  String get geoChecking => 'Checking location and regional settings…';
+
+  @override
+  String get geoClosing => 'Closing and restoring…';
+
+  @override
+  String get geoFailure => 'AI window setup incomplete';
+
+  @override
+  String get geoStopped => 'Start the proxy outside safe mode first.';
+
+  @override
+  String get geoBrowser =>
+      'Google Chrome was not found. Install the stable desktop version.';
+
+  @override
+  String get geoNode => 'Select a proxy in the GLOBAL group.';
+
+  @override
+  String get geoProxy =>
+      'The system proxy does not point to the Clash port. Check proxy settings.';
+
+  @override
+  String get geoRoute =>
+      'Could not verify the TUN route. Check permissions, drivers and other VPNs.';
+
+  @override
+  String get geoProbe =>
+      'TUN exists but the test connection could not be verified through GLOBAL.';
+
+  @override
+  String get geoMissing =>
+      'Could not verify the Claude exit IP, coordinates or time zone. Check the node and retry.';
+
+  @override
+  String get geoChanged => 'The proxy or exit changed. Configure again.';
+
+  @override
+  String get geoVerifyFailed =>
+      'Browser launch or location verification failed. Check browser version and policies.';
+
+  @override
+  String get geoCleanup =>
+      'The window or temporary files could not be fully cleaned up.';
+
+  @override
+  String get geoConflict =>
+      'Existing proxy settings or port authentication prevent automatic setup.';
 }

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - '**'
+      - '!build/chrome-0.9.5-1'
     tags:
       - 'v*'
   workflow_dispatch:
