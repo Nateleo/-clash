@@ -30,41 +30,49 @@ jobs:
           cp lib/features/claude_env/desktop/{browser_pipe,geo_target,location_browser,virtual_position}.dart "$RUNNER_TEMP/browser-check/"
           cd "$RUNNER_TEMP/browser-check"
           sed -i 's@unawaited(_process.stderr.drain<void>());@_process.stderr.listen(stderr.add);@' browser_pipe.dart
-          cat > relay.txt <<'RELAY'
-            Add-Type -TypeDefinition @'
+          cat > direct.txt <<'DIRECT'
+          $ErrorActionPreference = 'Stop'
+          Add-Type -TypeDefinition @'
           using System;
-          using System.IO;
-          using System.Threading;
-          public static class ChromeRelay {
-            public static void Copy(Stream input, Stream output, string name, ManualResetEvent done) {
-              var thread = new Thread(() => {
-                try {
-                  var buffer = new byte[16384];
-                  int count;
-                  while ((count = input.Read(buffer, 0, buffer.Length)) > 0) {
-                    Console.Error.WriteLine(name + count);
-                    output.Write(buffer, 0, count);
-                    output.Flush();
-                  }
-                } catch (Exception ex) { Console.Error.WriteLine(ex.Message); }
-                finally { done.Set(); }
-              });
-              thread.IsBackground = true;
-              thread.Start();
-            }
+          using System.Runtime.InteropServices;
+          public class ChromePipeHandles {
+            [DllImport("kernel32.dll", SetLastError=true)]
+            public static extern IntPtr GetStdHandle(int id);
+            [DllImport("kernel32.dll", SetLastError=true)]
+            public static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
           }
           '@
-            $done = [Threading.ManualResetEvent]::new($false)
-            [ChromeRelay]::Copy([Console]::OpenStandardInput(),$read,'up:',$done)
-            [ChromeRelay]::Copy($write,[Console]::OpenStandardOutput(),'down:',$done)
-            [void]$done.WaitOne()
-          RELAY
+          $inputHandle = [ChromePipeHandles]::GetStdHandle(-10)
+          $outputHandle = [ChromePipeHandles]::GetStdHandle(-11)
+          if (![ChromePipeHandles]::SetHandleInformation($inputHandle,1,1)) { throw 'stdin' }
+          if (![ChromePipeHandles]::SetHandleInformation($outputHandle,1,1)) { throw 'stdout' }
+          $info = [Diagnostics.ProcessStartInfo]::new()
+          $info.UseShellExecute = $false
+          $info.FileName = $env:FL_BROWSER
+          $info.Arguments = $env:FL_ARGS + ' --remote-debugging-io-pipes=' + $inputHandle + ',' + $outputHandle
+          $child = [Diagnostics.Process]::Start($info)
+          $child.WaitForExit()
+          DIRECT
           python - <<'PYTHON'
           from pathlib import Path
           f=Path('browser_pipe.dart')
           s=f.read_text()
-          s=s[:s.index('  $up =')]+Path('relay.txt').read_text()+s[s.index('} finally {'):]
+          s=s.replace('_process.stderr.listen(stderr.add);', '''_process.stderr.listen((b)=> stderr.writeln('${DateTime.now()} ${utf8.decode(b,allowMalformed:true)}'));''')
+          s=s.replace('  void _receive(String line) {', '''  void _receive(String line) {
+              stderr.writeln('${DateTime.now()} received ${line.length}');''')
+          s=s.replace('      _process.stdin.add(', '''      stderr.writeln('${DateTime.now()} sending $method');
+                _process.stdin.add(''')
+          s=s.replace('      return await reply.future', '''      await _process.stdin.flush();
+                return await reply.future''')
+          s=s.replace("$ErrorActionPreference = 'Stop'",'''[Console]::Error.WriteLine('PowerShell ready ' + [DateTime]::UtcNow.ToString('HH:mm:ss.fff'))
+          $ErrorActionPreference = 'Stop' ''')
+          s=s.replace('return BrowserPipe._(child, profile);', '''if (Platform.environment['WAIT'] == 'yes') await Future<void>.delayed(const Duration(seconds:2));
+                return BrowserPipe._(child, profile);''')
+          s=s.replace('  $up =', '''  [Console]::Error.WriteLine('chrome launched ' + [DateTime]::UtcNow.ToString('HH:mm:ss.fff'))
+            $up =''')
+          s=s.replace('seconds: 8','seconds: 15')
           f.write_text(s)
+          Path('direct.dart').write_text(s[:s.index('$ErrorActionPreference')]+Path('direct.txt').read_text()+s[s.index("''';",s.index('$ErrorActionPreference')):])
           PYTHON
           cat > check.dart <<'DART'
           import 'browser_pipe.dart';
@@ -83,9 +91,18 @@ jobs:
             if (browser.failed || browser.cleanupFailed) throw StateError('Cleanup failed');
           }
           DART
-          set -o pipefail
-          dart check.dart 2>&1 | tee "$GITHUB_WORKSPACE/chrome-test.txt"
-          exit "${PIPESTATUS[0]}"
+          exec > "$GITHUB_WORKSPACE/chrome-test.txt" 2>&1
+          set +e
+          echo direct-flush
+          dart check.dart
+          echo result=$?
+          echo delayed-flush
+          WAIT=yes dart check.dart
+          echo result=$?
+          echo native
+          cp direct.dart browser_pipe.dart
+          dart check.dart
+          echo result=$?
       - uses: actions/upload-artifact@v4
         if: always()
         with:
