@@ -3,10 +3,14 @@ package core
 import (
 	"encoding/binary"
 	"encoding/json"
+	"maps"
 	"sync/atomic"
 	"testing"
 
 	"github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/listener/config"
+	"github.com/metacubex/mihomo/listener/sing_tun"
+	"github.com/metacubex/mihomo/tunnel"
 )
 
 type rtcTestPacket struct {
@@ -19,7 +23,7 @@ func (p *rtcTestPacket) Data() []byte { return p.data }
 func (p *rtcTestPacket) Drop()        { p.drops++ }
 
 type rtcTestTunnel struct {
-	constant.Tunnel
+	listenerTunnel
 	forwarded int
 }
 
@@ -30,7 +34,7 @@ func (t *rtcTestTunnel) HandleUDPPacket(constant.UDPPacket, *constant.Metadata) 
 func TestRTCIngress(t *testing.T) {
 	var block atomic.Bool
 	base := new(rtcTestTunnel)
-	ingress := desktopIngress{Tunnel: base, block: &block}
+	ingress := desktopIngress{listenerTunnel: base, block: &block}
 	for _, tc := range []struct {
 		name    string
 		enabled bool
@@ -73,6 +77,25 @@ func TestRTCBlockReadback(t *testing.T) {
 		var envelope MethodResponse
 		if err := json.Unmarshal(frame, &envelope); err != nil || envelope.Error != nil || envelope.Result != enabled {
 			t.Fatalf("wanted block state %v, response %s", enabled, frame)
+		}
+	}
+}
+
+func TestRTCIngressTunStartup(t *testing.T) {
+	var block atomic.Bool
+	ingress := desktopIngress{listenerTunnel: tunnel.Tunnel, block: &block}
+	if ingress.RuleUpdateCallback() != tunnel.Tunnel.RuleUpdateCallback() ||
+		!maps.Equal(ingress.Providers(), tunnel.Tunnel.Providers()) ||
+		!maps.Equal(ingress.RuleProviders(), tunnel.Tunnel.RuleProviders()) ||
+		!maps.Equal(ingress.Proxies(), tunnel.Tunnel.Proxies()) {
+		t.Fatal("ingress must preserve provider, rule and proxy access")
+	}
+	// Stop in config validation after the listener checks its tunnel, before opening a device.
+	cfg := config.Tun{Enable: true, Device: "utun88", DNSMode: "invalid-test-mode"}
+	for _, enabled := range []bool{false, true, false} {
+		block.Store(enabled)
+		if _, err := sing_tun.New(cfg, ingress); err == nil || err.Error() != "invalid dns-mode: invalid-test-mode" {
+			t.Fatalf("UDP block=%t: expected DNS mode validation, got %v", enabled, err)
 		}
 	}
 }

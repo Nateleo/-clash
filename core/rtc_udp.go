@@ -4,13 +4,23 @@ import (
 	"encoding/binary"
 	"sync/atomic"
 
+	"github.com/metacubex/mihomo/component/proxydialer"
 	"github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/constant/provider"
 )
 
 var blockWebRTCUDP atomic.Bool
 
+// TUN and named outbound dialers assert these extra interfaces at runtime.
+type listenerTunnel interface {
+	proxydialer.Tunnel
+	provider.Tunnel
+}
+
+var _ listenerTunnel = desktopIngress{}
+
 type desktopIngress struct {
-	constant.Tunnel
+	listenerTunnel
 	block *atomic.Bool
 }
 
@@ -26,5 +36,5 @@ func (i desktopIngress) HandleUDPPacket(packet constant.UDPPacket, metadata *con
 		packet.Drop()
 		return
 	}
-	i.Tunnel.HandleUDPPacket(packet, metadata)
+	i.listenerTunnel.HandleUDPPacket(packet, metadata)
 }

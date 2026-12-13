@@ -115,10 +115,17 @@ jobs:
           curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
 
+      - name: Check TUN startup and WebRTC UDP filtering
+        shell: bash
+        working-directory: core
+        env:
+          CGO_ENABLED: '0'
+        run: go test -tags with_gvisor -count=1 -v -run '^TestRTC' .
+
       - name: Package release installer
         shell: bash
         env:
-          RELEASE_TAG: 'v0.9.5-chrome.3'
+          RELEASE_TAG: 'v0.9.5-chrome.4'
           FLUTTER_MACOS_ARM64_ONLY: ${{ matrix.platform == 'macos' && matrix.arch == 'arm64' }}
         run: dart tool/package.dart ${{ matrix.platform }} --env stable --tag "$RELEASE_TAG" -v
 

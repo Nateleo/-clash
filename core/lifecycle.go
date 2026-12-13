@@ -69,7 +69,7 @@ func updateListeners(cfg *config.Config) {
 		return
 	}
 	general := cfg.General
-	ingress := desktopIngress{Tunnel: tunnel.Tunnel, block: &blockWebRTCUDP}
+	ingress := desktopIngress{listenerTunnel: tunnel.Tunnel, block: &blockWebRTCUDP}
 	listener.PatchInboundListeners(cfg.Listeners, ingress, true)
 
 	listener.SetAllowLan(general.AllowLan)
