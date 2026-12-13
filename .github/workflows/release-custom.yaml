@@ -14,105 +14,7 @@ env:
   GO_VERSION: '1.27.1'
 
 jobs:
-  check-windows:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: stable
-      - name: Check Windows Chrome without Flutter build hooks
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/browser-check"
-          cp lib/features/claude_env/desktop/{browser_pipe,geo_target,location_browser,virtual_position}.dart "$RUNNER_TEMP/browser-check/"
-          cd "$RUNNER_TEMP/browser-check"
-          sed -i 's@unawaited(_process.stderr.drain<void>());@_process.stderr.listen(stderr.add);@' browser_pipe.dart
-          cat > direct.txt <<'DIRECT'
-          $ErrorActionPreference = 'Stop'
-          Add-Type -TypeDefinition @'
-          using System;
-          using System.Runtime.InteropServices;
-          public class ChromePipeHandles {
-            [DllImport("kernel32.dll", SetLastError=true)]
-            public static extern IntPtr GetStdHandle(int id);
-            [DllImport("kernel32.dll", SetLastError=true)]
-            public static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
-          }
-          '@
-          $inputHandle = [ChromePipeHandles]::GetStdHandle(-10)
-          $outputHandle = [ChromePipeHandles]::GetStdHandle(-11)
-          if (![ChromePipeHandles]::SetHandleInformation($inputHandle,1,1)) { throw 'stdin' }
-          if (![ChromePipeHandles]::SetHandleInformation($outputHandle,1,1)) { throw 'stdout' }
-          $info = [Diagnostics.ProcessStartInfo]::new()
-          $info.UseShellExecute = $false
-          $info.FileName = $env:FL_BROWSER
-          $info.Arguments = $env:FL_ARGS + ' --remote-debugging-io-pipes=' + $inputHandle + ',' + $outputHandle
-          $child = [Diagnostics.Process]::Start($info)
-          $child.WaitForExit()
-          DIRECT
-          python - <<'PYTHON'
-          from pathlib import Path
-          f=Path('browser_pipe.dart')
-          s=f.read_text()
-          s=s.replace('_process.stderr.listen(stderr.add);', '''_process.stderr.listen((b)=> stderr.writeln('${DateTime.now()} ${utf8.decode(b,allowMalformed:true)}'));''')
-          s=s.replace('  void _receive(String line) {', '''  void _receive(String line) {
-              stderr.writeln('${DateTime.now()} received ${line.length}');''')
-          s=s.replace('      _process.stdin.add(', '''      stderr.writeln('${DateTime.now()} sending $method');
-                _process.stdin.add(''')
-          s=s.replace('      return await reply.future', '''      await _process.stdin.flush();
-                return await reply.future''')
-          s=s.replace("$ErrorActionPreference = 'Stop'",'''[Console]::Error.WriteLine('PowerShell ready ' + [DateTime]::UtcNow.ToString('HH:mm:ss.fff'))
-          $ErrorActionPreference = 'Stop' ''')
-          s=s.replace('return BrowserPipe._(child, profile);', '''if (Platform.environment['WAIT'] == 'yes') await Future<void>.delayed(const Duration(seconds:2));
-                return BrowserPipe._(child, profile);''')
-          s=s.replace('  $up =', '''  [Console]::Error.WriteLine('chrome launched ' + [DateTime]::UtcNow.ToString('HH:mm:ss.fff'))
-            $up =''')
-          s=s.replace('seconds: 8','seconds: 15')
-          f.write_text(s)
-          Path('direct.dart').write_text(s[:s.index('$ErrorActionPreference')]+Path('direct.txt').read_text()+s[s.index("''';",s.index('$ErrorActionPreference')):])
-          PYTHON
-          cat > check.dart <<'DART'
-          import 'browser_pipe.dart';
-          import 'geo_target.dart';
-          import 'location_browser.dart';
-
-          Future<void> main() async {
-            final chrome = await findChrome();
-            if (chrome == null) throw StateError('Chrome stable unavailable');
-            final target = GeoTarget.parse({
-              'ip':'192.0.2.55','city':'San Francisco','country_code':'US',
-              'latitude':37.77,'longitude':-122.42,'timezone':'America/Los_Angeles'
-            }, '192.0.2.55')!;
-            final browser = await LocationBrowser.launch(chrome, target, 1, localTest:true);
-            await browser.close();
-            if (browser.failed || browser.cleanupFailed) throw StateError('Cleanup failed');
-          }
-          DART
-          exec > "$GITHUB_WORKSPACE/chrome-test.txt" 2>&1
-          set +e
-          echo direct-flush
-          dart check.dart
-          echo result=$?
-          echo delayed-flush
-          WAIT=yes dart check.dart
-          echo result=$?
-          echo native
-          cp direct.dart browser_pipe.dart
-          dart check.dart
-          echo result=$?
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: windows-check
-          path: |
-            chrome-test.txt
-          retention-days: 1
-
   build:
-    if: github.event_name == 'workflow_dispatch'
     name: ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -216,7 +118,7 @@ jobs:
       - name: Package release installer
         shell: bash
         env:
-          RELEASE_TAG: 'v0.9.5-chrome.1'
+          RELEASE_TAG: 'v0.9.5-chrome.2'
           FLUTTER_MACOS_ARM64_ONLY: ${{ matrix.platform == 'macos' && matrix.arch == 'arm64' }}
         run: dart tool/package.dart ${{ matrix.platform }} --env stable --tag "$RELEASE_TAG" -v
 
@@ -253,4 +155,15 @@ jobs:
         timeout-minutes: 8
         env:
           FLCLASH_TEST_AI_BROWSER: '1'
-        run: flutter test --no-pub -r expanded test/features/claude_env/location_session_test.dart
+        run: |
+          flutter test --no-pub -r expanded test/features/claude_env/location_session_test.dart 2>&1 |
+            Tee-Object -FilePath flutter-test.txt
+          exit $LASTEXITCODE
+
+      - name: Save Windows test failures
+        if: failure() && matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-check
+          path: flutter-test.txt
+          retention-days: 1

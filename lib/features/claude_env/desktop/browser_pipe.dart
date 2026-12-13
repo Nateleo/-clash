@@ -49,25 +49,26 @@ Future<String?> findChrome() async {
 // Use inherited, private pipes. A TCP debugging endpoint would expose the whole session.
 const _windowsPipe = r'''
 $ErrorActionPreference = 'Stop'
-$read = [IO.Pipes.AnonymousPipeServerStream]::new('Out','Inheritable')
-$write = [IO.Pipes.AnonymousPipeServerStream]::new('In','Inheritable')
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public class ChromePipeHandles {
+  [DllImport("kernel32.dll", SetLastError=true)]
+  public static extern IntPtr GetStdHandle(int id);
+  [DllImport("kernel32.dll", SetLastError=true)]
+  public static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
+}
+'@
+$inputHandle = [ChromePipeHandles]::GetStdHandle(-10)
+$outputHandle = [ChromePipeHandles]::GetStdHandle(-11)
+if (![ChromePipeHandles]::SetHandleInformation($inputHandle,1,1)) { throw 'stdin' }
+if (![ChromePipeHandles]::SetHandleInformation($outputHandle,1,1)) { throw 'stdout' }
 $info = [Diagnostics.ProcessStartInfo]::new()
 $info.UseShellExecute = $false
 $info.FileName = $env:FL_BROWSER
-$info.Arguments = $env:FL_ARGS + ' --remote-debugging-io-pipes=' +
-  $read.GetClientHandleAsString() + ',' + $write.GetClientHandleAsString()
+$info.Arguments = $env:FL_ARGS + ' --remote-debugging-io-pipes=' + $inputHandle + ',' + $outputHandle
 $child = [Diagnostics.Process]::Start($info)
-$read.DisposeLocalCopyOfClientHandle()
-$write.DisposeLocalCopyOfClientHandle()
-try {
-  $up = [Console]::OpenStandardInput().CopyToAsync($read)
-  $down = $write.CopyToAsync([Console]::OpenStandardOutput())
-  [void][Threading.Tasks.Task]::WaitAny([Threading.Tasks.Task[]]@($up,$down))
-} finally {
-  $read.Dispose()
-  $write.Dispose()
-  if (-not $child.WaitForExit(4000)) { $child.Kill() }
-}
+$child.WaitForExit()
 ''';
 
 class BrowserPipe {
@@ -211,7 +212,10 @@ class BrowserPipe {
           '${jsonEncode({'id': id, 'method': method, 'params': params, 'sessionId': ?session})}\x00',
         ),
       );
-      return await reply.future.timeout(const Duration(seconds: 8));
+      final startingWindows = Platform.isWindows && id == 1;
+      return await reply.future.timeout(
+        Duration(seconds: startingWindows ? 25 : 8),
+      );
     } finally {
       _pending.remove(id);
     }
