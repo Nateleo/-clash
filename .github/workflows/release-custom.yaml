@@ -14,7 +14,63 @@ env:
   GO_VERSION: '1.27.1'
 
 jobs:
+  check-windows:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect Flutter test failures from the previous Windows build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run view 49089985743 --repo Nateleo/-clash --job 151004083935 --log-failed |
+            Select-String -Pattern '00:\d\d \+|TimeoutException|Exception:|StateError|Error:|Bad state|Expected:|Actual:|Which:|location_session_test.dart \d+|PipeException' |
+            ForEach-Object { $_.Line } | Set-Content -Path flutter-test.txt
+          exit 0
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Check Windows Chrome without Flutter build hooks
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser-check"
+          cp lib/features/claude_env/desktop/{browser_pipe,geo_target,location_browser,virtual_position}.dart "$RUNNER_TEMP/browser-check/"
+          cd "$RUNNER_TEMP/browser-check"
+          sed -i 's@unawaited(_process.stderr.drain<void>());@_process.stderr.listen(stderr.add);@' browser_pipe.dart
+          cat > check.dart <<'DART'
+          import 'browser_pipe.dart';
+          import 'geo_target.dart';
+          import 'location_browser.dart';
+
+          Future<void> main() async {
+            final chrome = await findChrome();
+            if (chrome == null) throw StateError('Chrome stable unavailable');
+            final target = GeoTarget.parse({
+              'ip':'192.0.2.55','city':'San Francisco','country_code':'US',
+              'latitude':37.77,'longitude':-122.42,'timezone':'America/Los_Angeles'
+            }, '192.0.2.55')!;
+            final browser = await LocationBrowser.launch(chrome, target, 1, localTest:true);
+            await browser.close();
+            if (browser.failed || browser.cleanupFailed) throw StateError('Cleanup failed');
+          }
+          DART
+          dart check.dart 2>&1 | tee "$GITHUB_WORKSPACE/chrome-test.txt"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-check
+          path: |
+            flutter-test.txt
+            chrome-test.txt
+          retention-days: 1
+
   build:
+    if: github.event_name == 'workflow_dispatch'
     name: ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
     strategy:
