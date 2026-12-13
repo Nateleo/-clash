@@ -1,9 +1,24 @@
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('desktop defaults to Chinese and respects the saved language', () {
+    final previous = debugDefaultTargetPlatformOverride;
+    addTearDown(() => debugDefaultTargetPlatformOverride = previous);
+    for (final platform in [TargetPlatform.windows, TargetPlatform.macOS]) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(appLocaleForSettings(null), const Locale('zh'));
+      expect(appLocaleForSettings('zh_CN'), const Locale('zh', 'CN'));
+      expect(appLocaleForSettings('en'), const Locale('en'));
+      expect(appLocaleForSettings('ja'), const Locale('ja'));
+    }
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(appLocaleForSettings(null), isNull);
+  });
+
   test('load resolves accessors for every supported locale', () async {
     for (final locale in AppLocalizations.supportedLocales) {
       final appLocalizations = loadAppLocalizations(locale);

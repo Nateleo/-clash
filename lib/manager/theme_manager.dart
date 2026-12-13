@@ -21,7 +21,7 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   );
   final colorScheme = ref.watch(genColorSchemeProvider(brightness));
   final locales = [
-    ?getLocaleForString(locale),
+    ?appLocaleForSettings(locale),
     ...WidgetsBinding.instance.platformDispatcher.locales,
   ];
   final inputs = (

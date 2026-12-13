@@ -178,6 +178,15 @@ String delayFailureText(int delay, AppLocalizations appLocalizations) {
       : appLocalizations.delayFailed;
 }
 
+Locale? appLocaleForSettings(String? saved) {
+  final selected = getLocaleForString(saved);
+  if (selected != null) return selected;
+  return switch (defaultTargetPlatform) {
+    TargetPlatform.macOS || TargetPlatform.windows => const Locale('zh'),
+    _ => null,
+  };
+}
+
 Locale? getLocaleForString(String? localString) {
   if (localString == null) return null;
   final localSplit = localString.split('_');
