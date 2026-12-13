@@ -89,7 +89,7 @@ final class CoreOptionsProvider
   }
 }
 
-String _$coreOptionsHash() => r'eda5c10501a808d6b6cc575e0841155d88dfc2ba';
+String _$coreOptionsHash() => r'1435be9b1a8729d5eb7702b1836387ee2968d4f7';
 
 @ProviderFor(setupPatch)
 final setupPatchProvider = SetupPatchProvider._();

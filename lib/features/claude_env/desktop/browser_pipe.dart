@@ -117,6 +117,7 @@ class BrowserPipe {
     final args = [
       '--user-data-dir=${profile.path}',
       '--remote-debugging-pipe',
+      '--webrtc-ip-handling-policy=disable_non_proxied_udp',
       '--proxy-server=http://127.0.0.1:$port',
       '--no-first-run',
       '--no-default-browser-check',
@@ -132,6 +133,7 @@ class BrowserPipe {
       final directory = await Directory('${profile.path}/Default').create();
       await File('${directory.path}/Preferences').writeAsString(
         jsonEncode({
+          'webrtc': {'ip_handling_policy': 'disable_non_proxied_udp'},
           'profile': {
             'default_content_setting_values': {'geolocation': 2},
           },

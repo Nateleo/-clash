@@ -4088,48 +4088,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get claudeEnv => 'Claude環境診断';
 
   @override
-  String get geoTitle => 'Chrome 専用ウィンドウ';
-
-  @override
-  String get geoNetwork => 'ネットワーク設定';
-
-  @override
-  String get geoSystem => 'その他の環境設定';
-
-  @override
-  String get geoInfo =>
-      '専用ウィンドウでは端末の位置情報を拒否し、出口都市付近の模擬位置のみ返します。失敗時は位置を返しません。時刻帯と書式は出口に合わせ、言語とフォントは維持します。';
-
-  @override
-  String get geoNotice =>
-      '起動時にグローバルモード、システムプロキシ、TUN を設定します。解除またはノード変更で専用ウィンドウを閉じ、一時ログインを消去して設定を戻します。';
-
-  @override
   String get geoStart => '環境を設定';
 
   @override
-  String get geoLaunchChrome => 'Chrome を起動';
+  String get geoLaunchChrome => 'AI 専用 Chrome を起動';
 
   @override
-  String get geoReady => '設定完了';
+  String get geoReady => '環境を設定済み';
 
   @override
   String get geoStop => '閉じて元に戻す';
 
   @override
-  String get geoNetworkCheck => 'プロキシと TUN を確認中…';
+  String get geoNetworkCheck => '設定中…';
 
   @override
-  String get geoLocating => 'Claude の出口都市を確認中…';
-
-  @override
-  String get geoChecking => '位置と地域設定を確認中…';
+  String get geoChecking => '起動中…';
 
   @override
   String get geoClosing => '復元中…';
 
   @override
-  String get geoFailure => 'AI 環境の設定が未完了です';
+  String get geoFailure => '操作を完了できません';
 
   @override
   String get geoStopped => '通常モードでプロキシを起動してください。';
@@ -4141,7 +4121,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get geoNode => 'GLOBAL でプロキシを選択してください。';
 
   @override
-  String get geoProxy => 'システムプロキシの Clash ポートを確認してください。';
+  String geoProxy(int port) {
+    return 'システムプロキシをポート $port に設定できません。権限と他のプロキシアプリを確認してください。';
+  }
 
   @override
   String get geoRoute => 'TUN 経路を確認できません。権限、ドライバー、他の VPN を確認してください。';
@@ -4156,11 +4138,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get geoChanged => 'プロキシまたは出口が変わりました。再設定してください。';
 
   @override
+  String get geoWebRtc =>
+      'WebRTC UDP の無効化を確認できません。プロキシコアと Chrome ポリシーを確認してください。';
+
+  @override
   String get geoVerifyFailed => 'ブラウザー起動または位置確認に失敗しました。バージョンとポリシーを確認してください。';
 
   @override
   String get geoCleanup => '専用ウィンドウまたは一時ファイルを完全に削除できませんでした。';
 
   @override
-  String get geoConflict => '既存のプロキシ設定またはポート認証があるため設定を停止しました。';
+  String get geoConflict => 'ポート認証が有効なため自動設定できません。';
+
+  @override
+  String get geoRestore => '一部の設定を復元できません。システムプロキシと環境変数を確認してください。';
+
+  @override
+  String get geoEnvironment => 'プロキシの環境変数を更新できません。権限を確認してください。';
 }

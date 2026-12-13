@@ -20,11 +20,13 @@ class ClaudeProbeCardsRow extends StatelessWidget {
   final ClaudeEnvState state;
   final VoidCallback onRefreshAvailability;
   final VoidCallback onQueryDns;
-  final VoidCallback onQueryWebRtc;
+  final VoidCallback? onQueryWebRtc;
 
   @override
   Widget build(BuildContext context) {
+    final query = onQueryWebRtc;
     return ClaudeResponsiveGrid(
+      desktopColumns: query == null ? 2 : 3,
       children: [
         _AvailabilityCard(
           availability: state.availability,
@@ -35,11 +37,12 @@ class ClaudeProbeCardsRow extends StatelessWidget {
           hideIp: state.hideIp,
           onQueryDns: onQueryDns,
         ),
-        _WebRtcLeakCard(
-          webRtcLeak: state.webRtcLeak,
-          hideIp: state.hideIp,
-          onQueryWebRtc: onQueryWebRtc,
-        ),
+        if (query != null)
+          _WebRtcLeakCard(
+            webRtcLeak: state.webRtcLeak,
+            hideIp: state.hideIp,
+            onQueryWebRtc: query,
+          ),
       ],
     );
   }
@@ -324,7 +327,7 @@ class _WebRtcLeakCard extends StatelessWidget {
       ProbeLoadState.unavailable => ('检测未完成', ClaudeTagTone.neutral),
       ProbeLoadState.ready =>
         webRtcLeak.ips.isEmpty
-            ? ('未检出公网地址', ClaudeTagTone.ok)
+            ? ('未检出公网地址', ClaudeTagTone.neutral)
             : webRtcLeak.leaked
             ? ('检测到泄露', ClaudeTagTone.bad)
             : ('无泄露', ClaudeTagTone.ok),

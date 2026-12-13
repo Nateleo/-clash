@@ -14,6 +14,7 @@ enum CoreMethod {
   configValidate('config.validate'),
   configDecrypt('config.decrypt'),
   configRead('config.read'),
+  configWebRtcUdpBlocked('config.webRtcUdpBlocked'),
   profileBase('profile.base'),
   profileOutbounds('profile.outbounds'),
   profileBuild('profile.build'),

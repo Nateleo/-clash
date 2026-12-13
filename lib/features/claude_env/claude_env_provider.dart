@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/request.dart';
+import 'package:fl_clash/providers/ai_network_override.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'claude_env_models.dart';
@@ -13,10 +14,21 @@ import 'claude_stun_probe.dart';
 
 class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
   CancelToken? _scanCancel;
+  CancelToken? _udpCancel;
 
   @override
   ClaudeEnvState build() {
-    ref.onDispose(() => _scanCancel?.cancel());
+    ref.onDispose(() {
+      _scanCancel?.cancel();
+      _udpCancel?.cancel();
+    });
+    ref.listen(aiNetworkOverrideProvider, (_, next) {
+      if (next == null) return;
+      _udpCancel?.cancel();
+      if (state.webRtcLeak.state == ProbeLoadState.idle) return;
+      final clean = state.copyWith(webRtcLeak: const WebRtcLeakResult());
+      state = clean.copyWith(assessment: _recomputeAssessment(clean));
+    });
     return const ClaudeEnvState();
   }
 
@@ -24,6 +36,7 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
 
   Future<void> runFullScan() async {
     _scanCancel?.cancel();
+    _udpCancel?.cancel();
     final cancelToken = CancelToken();
     _scanCancel = cancelToken;
     final epoch = state.scanEpoch + 1;
@@ -38,7 +51,7 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
       claudeExit: const ExitEndpointSlot(state: ProbeLoadState.loading),
       availability: const ClaudeAvailabilityResult(isLoading: true),
       dnsLeak: const DnsLeakResult(state: ProbeLoadState.loading),
-      webRtcLeak: const WebRtcLeakResult(state: ProbeLoadState.loading),
+      webRtcLeak: const WebRtcLeakResult(),
       statusBoard: state.statusBoard.components.isEmpty
           ? const ClaudeStatusBoardResult(isLoading: true)
           : state.statusBoard,
@@ -69,13 +82,6 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
     );
     final availFuture = _loadAvailability(epoch, cancelToken);
     final statusFuture = _loadStatusBoard(epoch, cancelToken);
-    final rtcFuture = _loadWebRtc(
-      epoch,
-      cancelToken,
-      resolveInfo,
-      deepScan: false,
-    );
-
     await Future.wait([siteFuture, cfFuture, claudeFuture]);
     if (state.scanEpoch != epoch) {
       return;
@@ -90,13 +96,7 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
       deepScan: false,
     );
 
-    await Future.wait([
-      availFuture,
-      statusFuture,
-      rtcFuture,
-      localFuture,
-      dnsFuture,
-    ]);
+    await Future.wait([availFuture, statusFuture, localFuture, dnsFuture]);
     if (state.scanEpoch != epoch) {
       return;
     }
@@ -216,8 +216,11 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
     Future<ExitIpInfo?> Function(String ip) resolveInfo, {
     required bool deepScan,
   }) async {
-    final probe = await probeWebRtcStun(deepScan: deepScan);
-    if (state.scanEpoch != epoch) {
+    final probe = await probeWebRtcStun(
+      deepScan: deepScan,
+      cancelled: () => cancelToken.isCancelled,
+    );
+    if (cancelToken.isCancelled || state.scanEpoch != epoch) {
       return;
     }
     if (probe.unavailable) {
@@ -238,7 +241,7 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
       primaryCountry = info?.countryCode;
       primaryCountryName = info?.countryName;
     }
-    if (state.scanEpoch != epoch) {
+    if (cancelToken.isCancelled || state.scanEpoch != epoch) {
       return;
     }
     final siteIp = state.siteExit.info?.ip ?? state.primaryExitInfo?.ip;
@@ -292,6 +295,7 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
   }
 
   Future<void> runWebRtcCheck({bool deepScan = true}) async {
+    if (ref.read(aiNetworkOverrideProvider) != null) return;
     final epoch = state.scanEpoch;
     state = state.copyWith(
       webRtcLeak: WebRtcLeakResult(
@@ -299,7 +303,8 @@ class ClaudeEnvNotifier extends Notifier<ClaudeEnvState> {
         deepScan: deepScan,
       ),
     );
-    final cancelToken = CancelToken();
+    _udpCancel?.cancel();
+    final cancelToken = _udpCancel = CancelToken();
     await _loadWebRtc(
       epoch,
       cancelToken,

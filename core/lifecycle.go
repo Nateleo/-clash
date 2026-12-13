@@ -69,7 +69,8 @@ func updateListeners(cfg *config.Config) {
 		return
 	}
 	general := cfg.General
-	listener.PatchInboundListeners(cfg.Listeners, tunnel.Tunnel, true)
+	ingress := desktopIngress{Tunnel: tunnel.Tunnel, block: &blockWebRTCUDP}
+	listener.PatchInboundListeners(cfg.Listeners, ingress, true)
 
 	listener.SetAllowLan(general.AllowLan)
 	inbound.SetSkipAuthPrefixes(general.SkipAuthPrefixes)
@@ -77,16 +78,16 @@ func updateListeners(cfg *config.Config) {
 	inbound.SetDisAllowedIPs(general.LanDisAllowedIPs)
 
 	listener.SetBindAddress(general.BindAddress)
-	listener.ReCreateHTTP(general.Port, tunnel.Tunnel)
-	listener.ReCreateSocks(general.SocksPort, tunnel.Tunnel)
-	listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel)
-	listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel)
-	listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel)
-	listener.ReCreateShadowSocks(general.ShadowSocksConfig, tunnel.Tunnel)
-	listener.ReCreateVmess(general.VmessConfig, tunnel.Tunnel)
-	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
+	listener.ReCreateHTTP(general.Port, ingress)
+	listener.ReCreateSocks(general.SocksPort, ingress)
+	listener.ReCreateRedir(general.RedirPort, ingress)
+	listener.ReCreateTProxy(general.TProxyPort, ingress)
+	listener.ReCreateMixed(general.MixedPort, ingress)
+	listener.ReCreateShadowSocks(general.ShadowSocksConfig, ingress)
+	listener.ReCreateVmess(general.VmessConfig, ingress)
+	listener.ReCreateTuic(general.TuicServer, ingress)
 	if !features.Android {
-		listener.ReCreateTun(general.Tun, tunnel.Tunnel)
+		listener.ReCreateTun(general.Tun, ingress)
 	}
 }
 
@@ -100,6 +101,7 @@ func handleShutdown() {
 	updater.StopGeoUpdater()
 	executor.Shutdown()
 	currentConfig = nil
+	blockWebRTCUDP.Store(false)
 	isInit.Store(false)
 	configMu.Unlock()
 

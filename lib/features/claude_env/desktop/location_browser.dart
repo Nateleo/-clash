@@ -6,6 +6,8 @@ import 'browser_pipe.dart';
 import 'geo_target.dart';
 import 'virtual_position.dart';
 
+class WebRtcCheckFailure implements Exception {}
+
 class LocationBrowser {
   LocationBrowser._(this._pipe, this.target);
 
@@ -217,6 +219,28 @@ class LocationBrowser {
         })()
       ''', context: isolated['executionContextId'] as int);
       if (denied != true) throw StateError('Native location was not denied');
+      final udpBlocked = await _eval(session, '''
+        (async () => {
+          if (typeof RTCPeerConnection === 'undefined') return true;
+          const peer = new RTCPeerConnection({iceServers: []});
+          try {
+            peer.createDataChannel('local-check');
+            const result = new Promise(resolve => {
+              const deadline = setTimeout(() => resolve(false), 4500);
+              peer.onicecandidate = ({candidate}) => {
+                if (candidate && candidate.protocol !== 'udp') return;
+                clearTimeout(deadline);
+                resolve(candidate === null);
+              };
+            });
+            await peer.setLocalDescription(await peer.createOffer());
+            return await result;
+          } finally {
+            peer.close();
+          }
+        })()
+      ''');
+      if (udpBlocked != true) throw WebRtcCheckFailure();
       final result = await _eval(session, '''
         (async () => {
           if(location.origin !== ${jsonEncode(origin)}) return null;

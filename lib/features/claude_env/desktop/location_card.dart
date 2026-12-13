@@ -10,20 +10,24 @@ import '../claude_env_widgets.dart';
 import 'location_controller.dart';
 import 'network_check.dart';
 
-String _failure(AppLocalizations l, SetupIssue issue) => switch (issue) {
-  SetupIssue.stopped => l.geoStopped,
-  SetupIssue.browser => l.geoBrowser,
-  SetupIssue.node => l.geoNode,
-  SetupIssue.permission => l.tunAuthorizationFailed,
-  SetupIssue.proxy => l.geoProxy,
-  SetupIssue.route => l.geoRoute,
-  SetupIssue.probe => l.geoProbe,
-  SetupIssue.location => l.geoMissing,
-  SetupIssue.changed => l.geoChanged,
-  SetupIssue.browserCheck => l.geoVerifyFailed,
-  SetupIssue.cleanup => l.geoCleanup,
-  SetupIssue.conflict => l.geoConflict,
-};
+String _failure(AppLocalizations l, SetupIssue issue, int port) =>
+    switch (issue) {
+      SetupIssue.stopped => l.geoStopped,
+      SetupIssue.browser => l.geoBrowser,
+      SetupIssue.node => l.geoNode,
+      SetupIssue.permission => l.tunAuthorizationFailed,
+      SetupIssue.proxy => l.geoProxy(port),
+      SetupIssue.route => l.geoRoute,
+      SetupIssue.probe => l.geoProbe,
+      SetupIssue.location => l.geoMissing,
+      SetupIssue.changed => l.geoChanged,
+      SetupIssue.browserCheck => l.geoVerifyFailed,
+      SetupIssue.webRtc => l.geoWebRtc,
+      SetupIssue.cleanup => l.geoCleanup,
+      SetupIssue.conflict => l.geoConflict,
+      SetupIssue.restore => l.geoRestore,
+      SetupIssue.environment => l.geoEnvironment,
+    };
 
 class LocationCard extends ConsumerWidget {
   const LocationCard({super.key});
@@ -31,16 +35,11 @@ class LocationCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
-    final session = ref.watch(locationControllerProvider);
+    final phase = ref.watch(locationControllerProvider.select((s) => s.phase));
     final controller = ref.read(locationControllerProvider.notifier);
-    final phase = session.phase;
     final idle = phase == SessionPhase.idle;
-    final active = phase == SessionPhase.active;
     final ready = phase == SessionPhase.ready;
-    final title = AppTextStyle.subheadline.of(context, emphasized: true);
-    final body = AppTextStyle.footnote
-        .of(context)
-        .copyWith(color: context.colorScheme.onSurfaceVariant);
+    final closing = phase == SessionPhase.closing;
     ref.listen(locationControllerProvider, (previous, next) {
       final issue = next.issue;
       if (issue == null || previous?.issue == issue) return;
@@ -48,98 +47,41 @@ class LocationCard extends ConsumerWidget {
       unawaited(
         dialogs.showAlert(
           title: l.geoFailure,
-          message: TextSpan(text: '${_failure(l, issue)}$detail'),
+          message: TextSpan(text: '${_failure(l, issue, next.port)}$detail'),
         ),
       );
     });
-    final status = switch (phase) {
-      SessionPhase.idle =>
-        session.issue == null ? '' : _failure(l, session.issue!),
+    final firstLabel = switch (phase) {
       SessionPhase.network => l.geoNetworkCheck,
-      SessionPhase.locating => l.geoLocating,
-      SessionPhase.checking => l.geoChecking,
-      SessionPhase.ready => '${l.geoReady} · ${session.summary}',
-      SessionPhase.active => session.summary,
-      SessionPhase.closing => l.geoClosing,
+      SessionPhase.ready || SessionPhase.active => l.geoReady,
+      _ => l.geoStart,
     };
     return ClaudeSurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Wrap(
+        key: ValueKey(phase),
         spacing: 10,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              Text(
-                l.geoTitle,
-                style: AppTextStyle.headline.of(context, emphasized: true),
-              ),
-              if (active)
-                ClaudeStatusTag(label: l.running, tone: ClaudeTagTone.ok),
-            ],
+          FilledButton(
+            onPressed: idle ? () => unawaited(controller.configure()) : null,
+            child: Text(firstLabel),
           ),
-          ClaudeResponsiveGrid(
-            desktopColumns: 2,
-            breakpoint: 560,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  Text(l.geoNetwork, style: title),
-                  Text(
-                    '${l.actionGlobalMode} + ${l.systemProxy} + ${l.tun}',
-                    style: body,
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  Text(l.geoSystem, style: title),
-                  Text(l.geoInfo, style: body),
-                ],
-              ),
-            ],
-          ),
-          Text(l.geoNotice, style: body),
-          if (status.isNotEmpty)
-            Text(
-              status,
-              style: title.copyWith(
-                color: session.issue == null
-                    ? context.colorScheme.primary
-                    : context.colorScheme.error,
-              ),
+          OutlinedButton(
+            onPressed: idle || ready
+                ? () => unawaited(controller.launchChrome())
+                : null,
+            child: Text(
+              phase == SessionPhase.checking
+                  ? l.geoChecking
+                  : l.geoLaunchChrome,
             ),
-          Wrap(
-            key: ValueKey((idle, ready, phase == SessionPhase.closing)),
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: idle
-                    ? () => unawaited(controller.configure())
-                    : null,
-                child: Text(l.geoStart),
-              ),
-              FilledButton(
-                onPressed: idle || ready
-                    ? () => unawaited(controller.launchChrome())
-                    : null,
-                child: Text(l.geoLaunchChrome),
-              ),
-              OutlinedButton(
-                onPressed: idle || phase == SessionPhase.closing
-                    ? null
-                    : () => unawaited(controller.stop()),
-                child: Text(l.geoStop),
-              ),
-            ],
+          ),
+          OutlinedButton(
+            onPressed: idle || closing
+                ? null
+                : () => unawaited(controller.stop()),
+            child: Text(closing ? l.geoClosing : l.geoStop),
           ),
         ],
       ),

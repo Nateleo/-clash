@@ -1,24 +1,114 @@
+use std::collections::BTreeMap;
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 
 use super::command::{self, ProxyCommand};
 use super::{without_wininet_local, Target, PROXY_HOST};
 
 const NETWORKSETUP: &str = "/usr/sbin/networksetup";
 
+static ORIGINAL: Mutex<BTreeMap<String, Vec<ProxyCommand>>> = Mutex::new(BTreeMap::new());
+
 pub fn start(target: &Target) -> bool {
-    let commands: Vec<_> = network_services()
-        .iter()
-        .flat_map(|service| start_commands(service, target))
-        .collect();
-    command::run_all(commands, command::spawn)
+    let mut original = ORIGINAL.lock().unwrap_or_else(|e| e.into_inner());
+    let services = network_services();
+    let mut success = !services.is_empty();
+    for service in services {
+        if let std::collections::btree_map::Entry::Vacant(entry) = original.entry(service.clone()) {
+            let Some(settings) = read_settings(&service) else {
+                success = false;
+                continue;
+            };
+            entry.insert(settings);
+        }
+        success &= command::run_all(start_commands(&service, target), command::spawn);
+    }
+    success
 }
 
 pub fn stop() -> bool {
-    let commands: Vec<_> = network_services()
-        .iter()
-        .flat_map(|service| stop_commands(service))
-        .collect();
-    command::run_all(commands, command::spawn)
+    let mut original = ORIGINAL.lock().unwrap_or_else(|e| e.into_inner());
+    original.retain(|_, commands| {
+        let mut failed = false;
+        for command in commands.iter() {
+            failed |= !command::spawn(command);
+        }
+        failed
+    });
+    original.is_empty()
+}
+
+fn read_settings(service: &str) -> Option<Vec<ProxyCommand>> {
+    restore_commands(service, |option| {
+        let output = Command::new(NETWORKSETUP)
+            .args([option, service])
+            .env("LC_ALL", "C")
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .ok()?;
+        output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    })
+}
+
+fn field<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    text.lines()
+        .filter_map(|line| line.split_once(':'))
+        .find_map(|(name, value)| (name.trim() == key).then_some(value.trim()))
+}
+
+fn switch(value: &str) -> Option<&'static str> {
+    match value {
+        "Yes" | "On" | "1" => Some("on"),
+        "No" | "Off" | "0" => Some("off"),
+        _ => None,
+    }
+}
+
+fn restore_commands(
+    service: &str,
+    query: impl Fn(&str) -> Option<String>,
+) -> Option<Vec<ProxyCommand>> {
+    let mut commands = Vec::new();
+    for name in ["webproxy", "securewebproxy", "socksfirewallproxy"] {
+        let text = query(&format!("-get{name}"))?;
+        let state = switch(field(&text, "Enabled")?)?;
+        let host = field(&text, "Server").unwrap_or_default();
+        let port = field(&text, "Port").unwrap_or_default();
+        if field(&text, "Authenticated Proxy Enabled").is_some_and(|v| switch(v) != Some("off")) {
+            return None;
+        }
+        if !host.is_empty() && port.parse::<u16>().is_ok_and(|p| p > 0) {
+            commands.push(networksetup(&[&format!("-set{name}"), service, host, port]));
+        } else if state == "on" {
+            return None;
+        }
+        commands.push(networksetup(&[&format!("-set{name}state"), service, state]));
+    }
+    let bypass = query("-getproxybypassdomains")?;
+    let mut args = vec!["-setproxybypassdomains", service];
+    if bypass.trim().is_empty() || bypass.starts_with("There aren't any") {
+        args.push("Empty");
+    } else {
+        args.extend(bypass.lines().filter(|line| !line.is_empty()));
+    }
+    commands.push(networksetup(&args));
+    let pac = query("-getautoproxyurl")?;
+    let state = switch(field(&pac, "Enabled")?)?;
+    let url = field(&pac, "URL").unwrap_or_default();
+    if !url.is_empty() && url != "(null)" {
+        commands.push(networksetup(&["-setautoproxyurl", service, url]));
+    } else if state == "on" {
+        return None;
+    }
+    commands.push(networksetup(&["-setautoproxystate", service, state]));
+    let discovery = query("-getproxyautodiscovery")?;
+    let state = switch(field(&discovery, "Auto Proxy Discovery")?)?;
+    commands.push(networksetup(&["-setproxyautodiscovery", service, state]));
+    Some(commands)
 }
 
 fn network_services() -> Vec<String> {
@@ -70,6 +160,7 @@ fn start_commands(service: &str, target: &Target) -> Vec<ProxyCommand> {
 fn manual_commands(service: &str, port: u16, bypass_domain: &[String]) -> Vec<ProxyCommand> {
     let port = port.to_string();
     vec![
+        networksetup(&["-setproxyautodiscovery", service, "off"]),
         networksetup(&["-setautoproxystate", service, "off"]),
         networksetup(&["-setwebproxy", service, PROXY_HOST, &port]),
         networksetup(&["-setsecurewebproxy", service, PROXY_HOST, &port]),
@@ -78,16 +169,6 @@ fn manual_commands(service: &str, port: u16, bypass_domain: &[String]) -> Vec<Pr
         networksetup(&["-setwebproxystate", service, "on"]),
         networksetup(&["-setsecurewebproxystate", service, "on"]),
         networksetup(&["-setsocksfirewallproxystate", service, "on"]),
-    ]
-}
-
-fn stop_commands(service: &str) -> Vec<ProxyCommand> {
-    vec![
-        networksetup(&["-setautoproxystate", service, "off"]),
-        networksetup(&["-setwebproxystate", service, "off"]),
-        networksetup(&["-setsecurewebproxystate", service, "off"]),
-        networksetup(&["-setsocksfirewallproxystate", service, "off"]),
-        bypass_command(service, &[]),
     ]
 }
 
@@ -105,6 +186,42 @@ fn bypass_command(service: &str, bypass_domain: &[String]) -> ProxyCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saves_old_ports_pac_bypass_and_discovery_before_overriding() {
+        let commands = restore_commands("Wi-Fi", |option| {
+            Some(match option {
+            "-getproxyautodiscovery" => "Auto Proxy Discovery: On",
+            "-getautoproxyurl" => "URL: http://127.0.0.1:7070/a.pac\nEnabled: Yes",
+            "-getproxybypassdomains" => "localhost\n*.example.test",
+            _ => "Enabled: Yes\nServer: 127.0.0.1\nPort: 8888\nAuthenticated Proxy Enabled: 0",
+        }.into())
+        })
+        .unwrap();
+        let args: Vec<_> = commands.into_iter().map(|c| c.args).collect();
+        assert_eq!(args[0], ["-setwebproxy", "Wi-Fi", "127.0.0.1", "8888"]);
+        assert_eq!(
+            args[6],
+            [
+                "-setproxybypassdomains",
+                "Wi-Fi",
+                "localhost",
+                "*.example.test"
+            ]
+        );
+        assert_eq!(args[7][2], "http://127.0.0.1:7070/a.pac");
+        assert_eq!(args[9], ["-setproxyautodiscovery", "Wi-Fi", "on"]);
+    }
+
+    #[test]
+    fn refuses_to_overwrite_unreadable_or_authenticated_settings() {
+        assert!(restore_commands("Wi-Fi", |_| None).is_none());
+        assert!(restore_commands("Wi-Fi", |_| Some(
+            "Enabled: Yes\nServer: proxy.example.test\nPort: 8080\nAuthenticated Proxy Enabled: 1"
+                .into()
+        ))
+        .is_none());
+    }
 
     #[test]
     fn filters_the_service_list_header_disabled_services_and_blanks() {
@@ -153,6 +270,7 @@ mod tests {
         assert_eq!(
             flags,
             [
+                "-setproxyautodiscovery",
                 "-setautoproxystate",
                 "-setwebproxy",
                 "-setsecurewebproxy",

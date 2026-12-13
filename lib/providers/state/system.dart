@@ -36,6 +36,7 @@ CoreOptions coreOptions(Ref ref) {
     skipCertVerify: !checkCertificate,
     delayTestTimeout: delayTestTimeout,
     mitmCapture: rsFeature && mitmCapture,
+    blockWebRtcUdp: ref.watch(aiNetworkOverrideProvider) != null,
   );
 }
 

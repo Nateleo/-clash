@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/proxy.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/ai_network_override.dart';
@@ -7,26 +8,28 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:flutter/foundation.dart' show protected;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'browser_pipe.dart';
 import 'geo_target.dart';
 import 'location_browser.dart';
 import 'network_check.dart';
+import 'proxy_environment.dart';
 
-enum SessionPhase { idle, network, locating, ready, checking, active, closing }
+enum SessionPhase { idle, network, ready, checking, active, closing }
 
 class LocationState {
   const LocationState(
     this.phase, {
     this.issue,
     this.detail = '',
-    this.summary = '',
+    this.port = 0,
   });
   final SessionPhase phase;
   final SetupIssue? issue;
   final String detail;
-  final String summary;
+  final int port;
 }
 
 final locationControllerProvider =
@@ -36,12 +39,12 @@ class LocationController extends Notifier<LocationState> {
   LocationBrowser? _browser;
   Timer? _monitor;
   ExitLookup? _lookup;
-  GeoTarget? _target;
   String? _node;
-  int? _port;
+  int _port = 0;
   bool _cancelled = false;
   Future<void>? _work;
   Future<void>? _closing;
+  final _environment = ProxyEnvironment();
 
   @override
   LocationState build() {
@@ -50,6 +53,7 @@ class LocationController extends Notifier<LocationState> {
       _monitor?.cancel();
       _lookup?.close();
       unawaited(_browser?.close());
+      unawaited(_environment.restore().catchError((Object _) {}));
     });
     return const LocationState(SessionPhase.idle);
   }
@@ -72,180 +76,226 @@ class LocationController extends Notifier<LocationState> {
         network.authentication.credentials.isEmpty;
   }
 
-  Future<void> configure() => _begin(openChrome: false);
+  @protected
+  Future<String?> chromePath() => findChrome();
 
-  Future<void> launchChrome() {
-    if (state.phase == SessionPhase.ready) {
-      _monitor?.cancel();
-      return _work = _resume();
+  @protected
+  ProxyEnvironment get environment => _environment;
+
+  @protected
+  SystemProxyQueue? get proxyQueue => systemProxyQueue;
+
+  @protected
+  Future<RouteEvidence> readRoute() =>
+      readRouteEvidence(ref.read(patchClashConfigProvider).tun.device, _port);
+
+  @protected
+  Future<bool> checkTraffic() => verifyTunnelTraffic(
+    ref.read(coreHandlerProvider).getConnectionsWith<bool>,
+  );
+
+  @protected
+  Future<bool> readUdpBlock() => ref.read(coreHandlerProvider).webRtcUdpBlocked;
+
+  Future<void> _waitForUdpBlock(bool enabled) async {
+    final elapsed = Stopwatch()..start();
+    while (true) {
+      if (enabled) {
+        _checkNetwork();
+      } else if (!ref.mounted || !_running) {
+        return;
+      }
+      if (await readUdpBlock() == enabled) return;
+      if (elapsed.elapsed.inSeconds >= 5) throw SetupIssue.webRtc;
+      await Future<void>.delayed(const Duration(milliseconds: 150));
     }
-    return _begin(openChrome: true);
   }
 
+  Future<void> configure() => _begin(openChrome: false);
+
+  Future<void> launchChrome() => _begin(openChrome: true);
+
   Future<void> _begin({required bool openChrome}) {
-    if (state.phase != SessionPhase.idle) return _work ?? Future<void>.value();
+    final ready = state.phase == SessionPhase.ready;
+    if (state.phase != SessionPhase.idle && !(ready && openChrome)) {
+      return _work ?? Future<void>.value();
+    }
+    _monitor?.cancel();
     _cancelled = false;
     _closing = null;
-    return _work = _start(openChrome);
+    return _work = _start(openChrome: openChrome, ready: ready);
   }
 
   void _check() {
     if (_cancelled || !ref.mounted) throw SetupIssue.changed;
   }
 
-  Future<void> _start(bool openChrome) async {
-    state = const LocationState(SessionPhase.network);
-    var issue = SetupIssue.proxy;
-    String detail = '';
-    try {
-      if (ref.read(safeModeProvider) || !_running) throw SetupIssue.stopped;
-      final executable = await findChrome();
-      _check();
-      if (executable == null) throw SetupIssue.browser;
-      final clash = ref.read(patchClashConfigProvider);
-      final network = ref.read(networkSettingProvider);
-      final node = _selection;
-      if (node.isEmpty ||
-          {
-            'DIRECT',
-            'GLOBAL',
-            'REJECT',
-            'REJECT-DROP',
-            'PASS',
-          }.contains(node)) {
-        throw SetupIssue.node;
-      }
-      if (network.authentication.credentials.isNotEmpty) {
-        throw SetupIssue.conflict;
-      }
-      final port = clash.mixedPort;
-      final evidence = await readRouteEvidence(clash.tun.device, port);
-      _check();
-      if (!network.systemProxy && evidence.busy) throw SetupIssue.conflict;
-      if (!_running ||
-          node != _selection ||
-          clash != ref.read(patchClashConfigProvider) ||
-          network != ref.read(networkSettingProvider)) {
-        throw SetupIssue.changed;
-      }
-      _node = node;
-      _port = port;
-      final previousLogs = ref.read(logsProvider).list.toSet();
-      ref.read(aiNetworkOverrideProvider.notifier).begin(clash, network);
-      ref
-          .read(networkSettingProvider.notifier)
-          .update((s) => s.copyWith(systemProxy: true, pacMode: false));
-      ref
-          .read(patchClashConfigProvider.notifier)
-          .update(
-            (s) => s.copyWith(
-              mode: Mode.global,
-              tun: s.tun.copyWith(enable: true),
-            ),
-          );
-      issue = SetupIssue.route;
-      final timeout = Stopwatch()..start();
-      while (true) {
-        await Future<void>.delayed(const Duration(milliseconds: 450));
-        _check();
-        if (!ref.read(patchClashConfigProvider).tun.enable) {
-          throw SetupIssue.permission;
-        }
-        final error = ref
-            .read(logsProvider)
-            .list
-            .where(
-              (log) =>
-                  !previousLogs.contains(log) &&
-                  log.payload.contains('Start TUN listening error:'),
-            )
-            .lastOrNull;
-        if (error != null) {
-          detail = error.payload;
-          throw SetupIssue.route;
-        }
-        final authorized =
-            ref.read(authorizedTunEnableProvider) ==
-            TunAuthorizationState.authorized;
-        if (!authorized) {
-          if (timeout.elapsed.inSeconds > 90) throw SetupIssue.permission;
-          continue;
-        }
-        final current = await readRouteEvidence(clash.tun.device, port);
-        _check();
-        if (current.proxy && current.tunnel && _unchanged) break;
-        if (timeout.elapsed.inSeconds > 20) {
-          if (!current.proxy) throw SetupIssue.proxy;
-          if (!current.tunnel) throw SetupIssue.route;
-          throw SetupIssue.changed;
-        }
-      }
-      issue = SetupIssue.probe;
-      final core = ref.read(coreHandlerProvider);
-      if (!await verifyTunnelTraffic(core.getConnectionsWith<bool>)) {
-        throw issue;
-      }
-      _check();
-      if (!_unchanged) throw SetupIssue.changed;
-      state = const LocationState(SessionPhase.locating);
-      issue = SetupIssue.location;
-      final lookup = _lookup = ExitLookup(port);
-      final target = await lookup.target();
-      _check();
-      if (!_unchanged) throw SetupIssue.changed;
-      _target = target;
-      if (openChrome) {
-        issue = SetupIssue.browserCheck;
-        await _openChrome(executable, target, lookup, port);
-      } else {
-        state = LocationState(
-          SessionPhase.ready,
-          summary: '${target.city} · ${target.zone}',
-        );
-      }
-      _watch(target, lookup);
-      return;
-    } catch (error) {
-      if (error is SetupIssue) issue = error;
-    }
-    await _finish(_cancelled ? null : issue, detail: detail);
+  void _checkNetwork() {
+    _check();
+    if (!_unchanged) throw SetupIssue.changed;
   }
 
-  Future<void> _resume() async {
-    state = const LocationState(SessionPhase.checking);
+  Future<void> _start({required bool openChrome, required bool ready}) async {
+    state = LocationState(ready ? SessionPhase.checking : SessionPhase.network);
+    var networkReady = ready;
+    var issue = SetupIssue.proxy;
     try {
-      _check();
-      if (!_unchanged) throw SetupIssue.changed;
-      final executable = await findChrome();
-      if (executable == null) throw SetupIssue.browser;
-      _check();
-      final port = _port!;
-      final target = _target!;
-      final lookup = _lookup!;
-      final settings = ref.read(patchClashConfigProvider);
-      final route = await readRouteEvidence(settings.tun.device, port);
-      _check();
-      if (!route.proxy) throw SetupIssue.proxy;
-      if (!route.tunnel) throw SetupIssue.route;
-      final core = ref.read(coreHandlerProvider);
-      if (!await verifyTunnelTraffic(core.getConnectionsWith<bool>)) {
-        throw SetupIssue.probe;
+      if (ref.read(safeModeProvider) || !_running) throw SetupIssue.stopped;
+      String? executable;
+      if (openChrome) {
+        issue = SetupIssue.browser;
+        executable = await chromePath();
+        _check();
+        if (executable == null) throw SetupIssue.browser;
       }
-      _check();
-      if (!_unchanged || await lookup.exitIp() != target.ip) {
-        throw SetupIssue.changed;
+      issue = SetupIssue.proxy;
+      if (!ready) {
+        await _configure();
+      } else {
+        _checkNetwork();
+        await _verifyRoute();
       }
-      _check();
-      await _openChrome(executable, target, lookup, port);
-      _watch(target, lookup);
+      _checkNetwork();
+      issue = SetupIssue.webRtc;
+      await _waitForUdpBlock(true);
+      _checkNetwork();
+      issue = SetupIssue.probe;
+      if (!await checkTraffic()) throw SetupIssue.probe;
+      _checkNetwork();
+      if (!ready) {
+        issue = SetupIssue.environment;
+        await environment.sync(_port);
+        _checkNetwork();
+      }
+      networkReady = true;
+      if (executable == null) {
+        _ready();
+        return;
+      }
+      state = const LocationState(SessionPhase.checking);
+      issue = SetupIssue.location;
+      final lookup = _lookup = ExitLookup(_port);
+      final target = await lookup.target();
+      _checkNetwork();
+      issue = SetupIssue.browserCheck;
+      await _openChrome(executable, target, lookup);
     } catch (error) {
-      await _finish(
-        _cancelled
-            ? null
-            : error is SetupIssue
-            ? error
-            : SetupIssue.browserCheck,
-      );
+      if (error is SetupIssue) issue = error;
+      if (error is WebRtcCheckFailure) issue = SetupIssue.webRtc;
+      if (!_cancelled &&
+          ref.mounted &&
+          networkReady &&
+          _unchanged &&
+          (error is WebRtcCheckFailure ||
+              {
+                SetupIssue.browser,
+                SetupIssue.browserCheck,
+                SetupIssue.location,
+              }.contains(issue))) {
+        _ready(issue);
+        return;
+      }
+      await _finish(_cancelled ? null : issue);
+    }
+  }
+
+  Future<void> _configure() async {
+    _check();
+    if (!_running) throw SetupIssue.stopped;
+    final clash = ref.read(patchClashConfigProvider);
+    final network = ref.read(networkSettingProvider);
+    _node = _selection;
+    if (_node!.isEmpty ||
+        {'DIRECT', 'GLOBAL', 'REJECT', 'REJECT-DROP', 'PASS'}.contains(_node)) {
+      throw SetupIssue.node;
+    }
+    if (network.authentication.credentials.isNotEmpty) {
+      throw SetupIssue.conflict;
+    }
+    _port = clash.mixedPort;
+    if (_port <= 0 || _port > 65535) throw SetupIssue.proxy;
+    final previousLogs = ref.read(logsProvider).list.toSet();
+    ref.read(aiNetworkOverrideProvider.notifier).begin(clash, network);
+    ref
+        .read(networkSettingProvider.notifier)
+        .update((s) => s.copyWith(systemProxy: true, pacMode: false));
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .update(
+          (s) =>
+              s.copyWith(mode: Mode.global, tun: s.tun.copyWith(enable: true)),
+        );
+    // A manual proxy that is already enabled won't trigger ProxyManager again.
+    if (network.systemProxy && !network.pacMode) {
+      await _applyProxy();
+    } else {
+      ref.read(proxyStateProvider);
+      await proxyQueue?.settled;
+    }
+    final timeout = Stopwatch()..start();
+    while (true) {
+      _check();
+      if (!_running) throw SetupIssue.stopped;
+      if (!ref.read(patchClashConfigProvider).tun.enable) {
+        throw SetupIssue.permission;
+      }
+      final error = ref
+          .read(logsProvider)
+          .list
+          .where(
+            (log) =>
+                !previousLogs.contains(log) &&
+                log.payload.contains('Start TUN listening error:'),
+          )
+          .lastOrNull;
+      if (error != null) {
+        _tunError = error.payload;
+        throw SetupIssue.route;
+      }
+      if (ref.read(authorizedTunEnableProvider) ==
+          TunAuthorizationState.authorized) {
+        break;
+      }
+      if (timeout.elapsed.inSeconds > 90) throw SetupIssue.permission;
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+    }
+    await _verifyRoute();
+  }
+
+  String _tunError = '';
+
+  Future<void> _applyProxy() async {
+    _checkNetwork();
+    final proxy = ref.read(proxyStateProvider);
+    if (!proxy.isStart ||
+        !proxy.systemProxy ||
+        proxy.port != _port ||
+        proxy.pacScript != null) {
+      throw SetupIssue.changed;
+    }
+    await proxyQueue?.apply(proxy);
+  }
+
+  Future<void> _verifyRoute() async {
+    final timeout = Stopwatch()..start();
+    var retried = false;
+    while (true) {
+      _checkNetwork();
+      final current = await readRoute();
+      _checkNetwork();
+      final applied = await proxyQueue?.settled;
+      _checkNetwork();
+      if ((!current.proxy || applied != true) && !retried) {
+        retried = true;
+        await _applyProxy();
+        continue;
+      }
+      if (applied != true) throw SetupIssue.proxy;
+      if (current.proxy && current.tunnel) return;
+      if (timeout.elapsed.inSeconds >= 20) {
+        throw current.proxy ? SetupIssue.route : SetupIssue.proxy;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 450));
     }
   }
 
@@ -253,45 +303,49 @@ class LocationController extends Notifier<LocationState> {
     String executable,
     GeoTarget target,
     ExitLookup lookup,
-    int port,
   ) async {
-    state = const LocationState(SessionPhase.checking);
     final browser = _browser = await LocationBrowser.launch(
       executable,
       target,
-      port,
+      _port,
       beforeOpen: () async {
-        _check();
-        if (!_unchanged || target.ip != await lookup.exitIp()) {
-          throw SetupIssue.changed;
-        }
-        _check();
-        if (!_unchanged) throw SetupIssue.changed;
+        _checkNetwork();
+        if (target.ip != await lookup.exitIp()) throw SetupIssue.changed;
+        _checkNetwork();
       },
     );
-    _check();
-    if (!_unchanged) throw SetupIssue.changed;
-    final offset = browser.offsetMinutes;
-    final minute = (offset.abs() % 60).toString().padLeft(2, '0');
-    final utc = "UTC${offset < 0 ? '-' : '+'}${offset.abs() ~/ 60}:$minute";
-    state = LocationState(
-      SessionPhase.active,
-      summary: '${target.city} · ${target.zone} · $utc · ${browser.locale}',
-    );
+    _checkNetwork();
+    state = const LocationState(SessionPhase.active);
     unawaited(
-      browser.exited.then((_) async {
+      browser.exited.then((_) {
         if (ref.mounted && _browser == browser && !_cancelled) {
-          await _finish(browser.failed ? SetupIssue.browserCheck : null);
+          _browser = null;
+          _ready(
+            browser.cleanupFailed
+                ? SetupIssue.cleanup
+                : browser.failed
+                ? SetupIssue.browserCheck
+                : null,
+          );
         }
       }),
     );
+    _watch(target: target, lookup: lookup);
   }
 
-  void _watch(GeoTarget target, ExitLookup lookup) {
+  void _ready([SetupIssue? issue]) {
+    _lookup?.close();
+    _lookup = null;
+    state = LocationState(SessionPhase.ready, issue: issue);
+    _watch();
+  }
+
+  void _watch({GeoTarget? target, ExitLookup? lookup}) {
+    _monitor?.cancel();
     _monitor = Timer.periodic(const Duration(seconds: 2), (timer) {
       if (!_unchanged) {
         unawaited(_finish(SetupIssue.changed));
-      } else if (timer.tick % 15 == 0) {
+      } else if (timer.tick % 15 == 0 && target != null && lookup != null) {
         unawaited(_recheck(target, lookup));
       }
     });
@@ -302,51 +356,60 @@ class LocationController extends Notifier<LocationState> {
     try {
       ip = await lookup.exitIp();
     } catch (_) {}
-    if (ref.mounted &&
-        _lookup == lookup &&
-        state.phase != SessionPhase.checking &&
-        !_cancelled &&
-        ip != target.ip) {
+    if (ref.mounted && _lookup == lookup && !_cancelled && ip != target.ip) {
       await _finish(ip == null ? SetupIssue.location : SetupIssue.changed);
     }
   }
 
   Future<void> stop() async {
     if (state.phase == SessionPhase.idle) return;
-    final starting = state.phase != SessionPhase.active;
     _cancelled = true;
     state = const LocationState(SessionPhase.closing);
     _monitor?.cancel();
     _lookup?.close();
-    if (starting) await _work;
+    await _work;
     await _finish(null);
   }
 
-  Future<void> _finish(SetupIssue? issue, {String detail = ''}) =>
-      _closing ??= _restore(issue, detail);
+  Future<void> _finish(SetupIssue? issue) => _closing ??= _restore(issue);
 
-  Future<void> _restore(SetupIssue? issue, String detail) async {
+  Future<void> _restore(SetupIssue? issue) async {
     _cancelled = true;
     _monitor?.cancel();
     _lookup?.close();
     _lookup = null;
-    _target = null;
     final browser = _browser;
     _browser = null;
     if (ref.mounted) state = const LocationState(SessionPhase.closing);
-    try {
-      await browser?.close();
-      if (browser?.cleanupFailed ?? false) issue = SetupIssue.cleanup;
-    } catch (_) {
-      issue = SetupIssue.cleanup;
-    }
-    if (!ref.mounted) return;
-    final baseline = ref.read(aiNetworkOverrideProvider);
+    final baseline = ref.mounted ? ref.read(aiNetworkOverrideProvider) : null;
     if (baseline != null) {
       ref.read(patchClashConfigProvider.notifier).update(baseline.restoreClash);
       ref.read(networkSettingProvider.notifier).update(baseline.restoreNetwork);
       ref.read(aiNetworkOverrideProvider.notifier).finish();
+      // Flush the lazy provider so the restore is enqueued before awaiting it.
+      ref.read(proxyStateProvider);
     }
-    state = LocationState(SessionPhase.idle, issue: issue, detail: detail);
+    try {
+      await Future.wait([
+        if (browser != null) browser.close(),
+        environment.restore(),
+        if (baseline != null) _waitForUdpBlock(false),
+      ]);
+      if (browser?.cleanupFailed ?? false) issue = SetupIssue.cleanup;
+      if (baseline != null && await proxyQueue?.settled == false) {
+        issue = SetupIssue.restore;
+      }
+    } catch (_) {
+      issue = SetupIssue.restore;
+    }
+    if (ref.mounted) {
+      state = LocationState(
+        SessionPhase.idle,
+        issue: issue,
+        port: _port,
+        detail: issue == SetupIssue.route ? _tunError : '',
+      );
+    }
+    _tunError = '';
   }
 }

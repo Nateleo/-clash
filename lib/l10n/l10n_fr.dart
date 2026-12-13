@@ -4343,48 +4343,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get claudeEnv => 'Moniteur Claude';
 
   @override
-  String get geoTitle => 'Fenêtre Chrome dédiée';
-
-  @override
-  String get geoNetwork => 'Réglages réseau';
-
-  @override
-  String get geoSystem => 'Autres réglages';
-
-  @override
-  String get geoInfo =>
-      'La position native est bloquée. Seule la position simulée près de la sortie est fournie, sinon aucune. Le fuseau et les formats suivent la sortie. Langue et polices inchangées.';
-
-  @override
-  String get geoNotice =>
-      'Lancer Chrome configure le mode global, le proxy système et le TUN. Annuler ou changer de nœud ferme la fenêtre, efface les sessions temporaires et restaure les réglages.';
-
-  @override
   String get geoStart => 'Configurer';
 
   @override
-  String get geoLaunchChrome => 'Lancer Chrome';
+  String get geoLaunchChrome => 'Ouvrir Chrome pour l’IA';
 
   @override
-  String get geoReady => 'Prêt';
+  String get geoReady => 'Environnement configuré';
 
   @override
   String get geoStop => 'Fermer et restaurer';
 
   @override
-  String get geoNetworkCheck => 'Vérification du proxy et du TUN…';
+  String get geoNetworkCheck => 'Configuration…';
 
   @override
-  String get geoLocating => 'Vérification de la ville de sortie Claude…';
-
-  @override
-  String get geoChecking => 'Vérification de la position et de la région…';
+  String get geoChecking => 'Ouverture…';
 
   @override
   String get geoClosing => 'Restauration…';
 
   @override
-  String get geoFailure => 'Configuration IA incomplète';
+  String get geoFailure => 'Opération inachevée';
 
   @override
   String get geoStopped => 'Démarrez le proxy en mode normal.';
@@ -4397,7 +4377,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoNode => 'Choisissez un proxy dans GLOBAL.';
 
   @override
-  String get geoProxy => 'Vérifiez le port Clash du proxy système.';
+  String geoProxy(int port) {
+    return 'Impossible de régler le proxy système sur le port $port. Vérifiez les autorisations et les autres applications de proxy.';
+  }
 
   @override
   String get geoRoute =>
@@ -4415,6 +4397,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le proxy ou la sortie a changé. Relancez la configuration.';
 
   @override
+  String get geoWebRtc =>
+      'Impossible de confirmer la désactivation de WebRTC UDP. Vérifiez le moteur du proxy et les règles de Chrome.';
+
+  @override
   String get geoVerifyFailed =>
       'Échec du lancement ou de la vérification. Vérifiez la version et les règles du navigateur.';
 
@@ -4424,5 +4410,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get geoConflict =>
-      'Un proxy ou une authentification de port empêche la configuration.';
+      'L’authentification du port empêche la configuration automatique.';
+
+  @override
+  String get geoRestore =>
+      'Certains réglages n’ont pas été restaurés. Vérifiez le proxy système et ses variables d’environnement.';
+
+  @override
+  String get geoEnvironment =>
+      'Impossible de mettre à jour les variables du proxy. Vérifiez les autorisations.';
 }

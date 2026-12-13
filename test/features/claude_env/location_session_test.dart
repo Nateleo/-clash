@@ -252,6 +252,64 @@ void main() {
   );
 
   if (Platform.environment['FLCLASH_TEST_AI_BROWSER'] == '1') {
+    test('Chrome sends no UDP to a local STUN listener', () async {
+      final socket = await RawDatagramSocket.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+      );
+      addTearDown(socket.close);
+      var received = 0;
+      socket.listen((event) {
+        if (event == RawSocketEvent.read && socket.receive() != null) {
+          received++;
+        }
+      });
+      final pipe = await BrowserPipe.start(
+        (await findChrome())!,
+        1,
+        headless: true,
+      );
+      addTearDown(pipe.close);
+      final info = await pipe.call('Target.getTargets');
+      final target = (info['targetInfos'] as List).firstWhere(
+        (t) => t['type'] == 'page',
+      );
+      final session = await pipe.call(
+        'Target.attachToTarget',
+        params: {'targetId': target['targetId'], 'flatten': true},
+      );
+      final response = await pipe.call(
+        'Runtime.evaluate',
+        session: session['sessionId'] as String,
+        params: {
+          'awaitPromise': true,
+          'returnByValue': true,
+          'expression':
+              '''
+            (async () => {
+              const peer = new RTCPeerConnection({
+                iceServers: [{urls: 'stun:127.0.0.1:${socket.port}'}]
+              });
+              let udp = 0;
+              peer.onicecandidate = ({candidate}) => {
+                if (candidate?.protocol === 'udp') udp++;
+              };
+              try {
+                peer.createDataChannel('local-stun-check');
+                await peer.setLocalDescription(await peer.createOffer());
+                await new Promise(resolve => setTimeout(resolve, 3200));
+                return udp;
+              } finally {
+                peer.close();
+              }
+            })()
+          ''',
+        },
+      );
+      expect(response['exceptionDetails'], isNull);
+      expect(response['result']['value'], 0);
+      expect(received, 0);
+    });
     test(
       'invalid time zone closes the temporary Chrome instead of continuing',
       () async {
@@ -267,7 +325,7 @@ void main() {
       },
     );
     test(
-      'Chrome denies native geolocation and verifies virtual coordinates on two pages',
+      'Chrome denies native location and verifies virtual coordinates and UDP blocking on two pages',
       () async {
         final exe = await findChrome();
         expect(exe, isNotNull);

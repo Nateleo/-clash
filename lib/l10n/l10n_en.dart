@@ -4293,48 +4293,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get claudeEnv => 'Claude Monitor';
 
   @override
-  String get geoTitle => 'Dedicated Chrome window';
-
-  @override
-  String get geoNetwork => 'Network settings';
-
-  @override
-  String get geoSystem => 'Other environment settings';
-
-  @override
-  String get geoInfo =>
-      'The dedicated window blocks native web location. Pages receive simulated coordinates near the proxy exit or no location. Time zone and formats follow the exit. Language and fonts stay unchanged.';
-
-  @override
-  String get geoNotice =>
-      'Launching Chrome configures global mode, the system proxy and TUN. Canceling or switching nodes closes the window, clears temporary sign-ins and restores network settings.';
-
-  @override
   String get geoStart => 'Configure environment';
 
   @override
-  String get geoLaunchChrome => 'Launch Chrome';
+  String get geoLaunchChrome => 'Launch AI Chrome';
 
   @override
-  String get geoReady => 'Ready';
+  String get geoReady => 'Environment configured';
 
   @override
-  String get geoStop => 'Close and restore';
+  String get geoStop => 'Cancel configuration';
 
   @override
-  String get geoNetworkCheck => 'Checking system proxy and TUN…';
+  String get geoNetworkCheck => 'Configuring…';
 
   @override
-  String get geoLocating => 'Checking the Claude exit city…';
+  String get geoChecking => 'Launching…';
 
   @override
-  String get geoChecking => 'Checking location and regional settings…';
+  String get geoClosing => 'Restoring…';
 
   @override
-  String get geoClosing => 'Closing and restoring…';
-
-  @override
-  String get geoFailure => 'AI window setup incomplete';
+  String get geoFailure => 'Action incomplete';
 
   @override
   String get geoStopped => 'Start the proxy outside safe mode first.';
@@ -4347,8 +4327,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get geoNode => 'Select a proxy in the GLOBAL group.';
 
   @override
-  String get geoProxy =>
-      'The system proxy does not point to the Clash port. Check proxy settings.';
+  String geoProxy(int port) {
+    return 'Could not switch the system proxy to port $port. Check permissions and other proxy apps.';
+  }
 
   @override
   String get geoRoute =>
@@ -4366,6 +4347,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get geoChanged => 'The proxy or exit changed. Configure again.';
 
   @override
+  String get geoWebRtc =>
+      'Could not verify that WebRTC UDP is disabled. Check the proxy core and Chrome policies.';
+
+  @override
   String get geoVerifyFailed =>
       'Browser launch or location verification failed. Check browser version and policies.';
 
@@ -4375,5 +4360,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get geoConflict =>
-      'Existing proxy settings or port authentication prevent automatic setup.';
+      'Port authentication prevents automatic proxy setup.';
+
+  @override
+  String get geoRestore =>
+      'Some proxy settings could not be restored. Check system proxy settings and proxy environment variables.';
+
+  @override
+  String get geoEnvironment =>
+      'Could not update local proxy environment variables. Check permissions.';
 }

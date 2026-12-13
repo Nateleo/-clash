@@ -247,6 +247,7 @@ func updateConfig(params *UpdateParams) error {
 }
 
 func applyOptions(options CoreOptions) {
+	blockWebRTCUDP.Store(options.BlockWebRTCUDP)
 	setTestURL(options.TestURL)
 	provider.SetDefaultTestTimeout(timeoutFromMillis(options.DelayTestTimeout, 0))
 	skipCertVerify.Store(options.SkipCertVerify)

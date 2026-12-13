@@ -4290,48 +4290,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get claudeEnv => 'Монитор Claude';
 
   @override
-  String get geoTitle => 'Отдельное окно Chrome';
-
-  @override
-  String get geoNetwork => 'Настройки сети';
-
-  @override
-  String get geoSystem => 'Другие настройки среды';
-
-  @override
-  String get geoInfo =>
-      'Доступ к реальной геопозиции отключён. Сайты получат только координаты вблизи города выхода или отказ. Часовой пояс и форматы зависят от выхода. Язык и шрифты сохраняются.';
-
-  @override
-  String get geoNotice =>
-      'Запуск Chrome включает глобальный режим, системный прокси и TUN. При отмене или смене узла окно закроется, временные сеансы удалятся и настройки восстановятся.';
-
-  @override
   String get geoStart => 'Настроить среду';
 
   @override
-  String get geoLaunchChrome => 'Запустить Chrome';
+  String get geoLaunchChrome => 'Запустить Chrome для ИИ';
 
   @override
-  String get geoReady => 'Готово';
+  String get geoReady => 'Среда настроена';
 
   @override
   String get geoStop => 'Закрыть и восстановить';
 
   @override
-  String get geoNetworkCheck => 'Проверка прокси и TUN…';
+  String get geoNetworkCheck => 'Настройка…';
 
   @override
-  String get geoLocating => 'Проверка города выхода Claude…';
-
-  @override
-  String get geoChecking => 'Проверка координат и региона…';
+  String get geoChecking => 'Запуск…';
 
   @override
   String get geoClosing => 'Восстановление…';
 
   @override
-  String get geoFailure => 'Настройка ИИ не завершена';
+  String get geoFailure => 'Операция не завершена';
 
   @override
   String get geoStopped => 'Запустите прокси в обычном режиме.';
@@ -4344,7 +4324,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get geoNode => 'Выберите прокси в группе GLOBAL.';
 
   @override
-  String get geoProxy => 'Проверьте порт Clash в системном прокси.';
+  String geoProxy(int port) {
+    return 'Не удалось переключить системный прокси на порт $port. Проверьте права и другие приложения прокси.';
+  }
 
   @override
   String get geoRoute =>
@@ -4362,6 +4344,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get geoChanged => 'Прокси или выход изменился. Повторите настройку.';
 
   @override
+  String get geoWebRtc =>
+      'Не удалось подтвердить отключение WebRTC UDP. Проверьте ядро прокси и политики Chrome.';
+
+  @override
   String get geoVerifyFailed =>
       'Не удалось открыть окно или проверить позицию. Проверьте версию и политики браузера.';
 
@@ -4371,5 +4357,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get geoConflict =>
-      'Обнаружен другой прокси или авторизация порта. Настройка остановлена.';
+      'Аутентификация порта препятствует автоматической настройке.';
+
+  @override
+  String get geoRestore =>
+      'Не все настройки восстановлены. Проверьте системный прокси и его переменные среды.';
+
+  @override
+  String get geoEnvironment =>
+      'Не удалось обновить переменные среды прокси. Проверьте права.';
 }

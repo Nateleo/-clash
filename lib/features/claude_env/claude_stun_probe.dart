@@ -173,11 +173,13 @@ bool isPublicIpAddress(String? value) {
 Future<({List<WebRtcAttempt> attempts, List<String> ips, bool unavailable})>
 probeWebRtcStun({
   bool deepScan = false,
+  bool Function()? cancelled,
   Duration timeout = const Duration(seconds: 4),
 }) async {
   final endpoints = deepScan ? deepStunEndpoints : standardStunEndpoints;
   final attempts = await Future.wait([
-    for (final endpoint in endpoints) _probeSingleStun(endpoint, timeout),
+    for (final endpoint in endpoints)
+      _probeSingleStun(endpoint, timeout, cancelled),
   ]);
   final uniqueIps = <String>[];
   for (final attempt in attempts) {
@@ -198,6 +200,7 @@ probeWebRtcStun({
 Future<WebRtcAttempt> _probeSingleStun(
   ({String name, String host, int port}) endpoint,
   Duration timeout,
+  bool Function()? cancelled,
 ) async {
   RawDatagramSocket? socket;
   StreamSubscription<RawSocketEvent>? sub;
@@ -260,6 +263,9 @@ Future<WebRtcAttempt> _probeSingleStun(
       },
     );
 
+    if (cancelled?.call() == true) {
+      return WebRtcAttempt(service: endpoint.name, outcome: 'cancelled');
+    }
     socket.send(packet, target, endpoint.port);
     return await completer.future;
   } catch (_) {

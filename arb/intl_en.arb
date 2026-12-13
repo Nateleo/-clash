@@ -1423,29 +1423,33 @@
   },
   "httpConditionTip": "Conditions on one field match any of them, on different fields all.",
   "claudeEnv": "Claude Monitor",
-  "geoTitle": "Dedicated Chrome window",
-  "geoNetwork": "Network settings",
-  "geoSystem": "Other environment settings",
-  "geoInfo": "The dedicated window blocks native web location. Pages receive simulated coordinates near the proxy exit or no location. Time zone and formats follow the exit. Language and fonts stay unchanged.",
-  "geoNotice": "Launching Chrome configures global mode, the system proxy and TUN. Canceling or switching nodes closes the window, clears temporary sign-ins and restores network settings.",
   "geoStart": "Configure environment",
-  "geoLaunchChrome": "Launch Chrome",
-  "geoReady": "Ready",
-  "geoStop": "Close and restore",
-  "geoNetworkCheck": "Checking system proxy and TUN…",
-  "geoLocating": "Checking the Claude exit city…",
-  "geoChecking": "Checking location and regional settings…",
-  "geoClosing": "Closing and restoring…",
-  "geoFailure": "AI window setup incomplete",
+  "geoLaunchChrome": "Launch AI Chrome",
+  "geoReady": "Environment configured",
+  "geoStop": "Cancel configuration",
+  "geoNetworkCheck": "Configuring…",
+  "geoChecking": "Launching…",
+  "geoClosing": "Restoring…",
+  "geoFailure": "Action incomplete",
   "geoStopped": "Start the proxy outside safe mode first.",
   "geoBrowser": "Google Chrome was not found. Install the stable desktop version.",
   "geoNode": "Select a proxy in the GLOBAL group.",
-  "geoProxy": "The system proxy does not point to the Clash port. Check proxy settings.",
+  "geoProxy": "Could not switch the system proxy to port {port}. Check permissions and other proxy apps.",
   "geoRoute": "Could not verify the TUN route. Check permissions, drivers and other VPNs.",
   "geoProbe": "TUN exists but the test connection could not be verified through GLOBAL.",
   "geoMissing": "Could not verify the Claude exit IP, coordinates or time zone. Check the node and retry.",
   "geoChanged": "The proxy or exit changed. Configure again.",
+  "geoWebRtc": "Could not verify that WebRTC UDP is disabled. Check the proxy core and Chrome policies.",
   "geoVerifyFailed": "Browser launch or location verification failed. Check browser version and policies.",
   "geoCleanup": "The window or temporary files could not be fully cleaned up.",
-  "geoConflict": "Existing proxy settings or port authentication prevent automatic setup."
+  "geoConflict": "Port authentication prevents automatic proxy setup.",
+  "geoRestore": "Some proxy settings could not be restored. Check system proxy settings and proxy environment variables.",
+  "geoEnvironment": "Could not update local proxy environment variables. Check permissions.",
+  "@geoProxy": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  }
 }

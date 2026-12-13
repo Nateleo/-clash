@@ -21,19 +21,17 @@ enum SetupIssue implements Exception {
   location,
   changed,
   browserCheck,
+  webRtc,
   cleanup,
   conflict,
+  restore,
+  environment,
 }
 
 class RouteEvidence {
-  const RouteEvidence({
-    required this.proxy,
-    required this.tunnel,
-    required this.busy,
-  });
+  const RouteEvidence({required this.proxy, required this.tunnel});
   final bool proxy;
   final bool tunnel;
-  final bool busy;
 
   static RouteEvidence mac(String proxyText, String route, int port) {
     String? get(String key) => RegExp(
@@ -43,47 +41,70 @@ class RouteEvidence {
     bool on(String name) => get('${name}Enable') == '1';
     bool matches(String name) =>
         on(name) &&
-        get('${name}Proxy') == '127.0.0.1' &&
+        {'127.0.0.1', 'localhost'}.contains(get('${name}Proxy')) &&
         get('${name}Port') == '$port';
     final pac = on('ProxyAutoConfig') || on('ProxyAutoDiscovery');
     return RouteEvidence(
-      proxy: !pac && matches('HTTP') && matches('HTTPS'),
+      proxy:
+          !pac &&
+          matches('HTTP') &&
+          matches('HTTPS') &&
+          (!on('SOCKS') || matches('SOCKS')),
       tunnel: RegExp(
         r'^\s*interface:\s*utun\d+\s*$',
         multiLine: true,
       ).hasMatch(route),
-      busy: pac || on('HTTP') || on('HTTPS') || on('SOCKS'),
     );
   }
 
   static RouteEvidence windows(Map data, String device, int port) {
-    final enabled = data['enabled'] == 1;
-    final pac = data['pac'] == true;
+    final flags = data['flags'];
+    final enabled = flags is int ? flags & 2 != 0 : data['enabled'] == 1;
+    final pac = flags is int ? flags & 12 != 0 : data['pac'] == true;
+    final server = (data['proxy'] as String? ?? '').trim().toLowerCase();
+    bool local(String endpoint) =>
+        endpoint == '127.0.0.1:$port' || endpoint == 'localhost:$port';
+    final protocols = <String, String>{};
+    for (final item in server.split(';')) {
+      final pair = item.split('=');
+      if (pair.length == 2) protocols[pair.first.trim()] = pair.last.trim();
+    }
+    final matches =
+        local(server) ||
+        (protocols.containsKey('http') &&
+            protocols.containsKey('https') &&
+            protocols.values.every(local));
     return RouteEvidence(
-      proxy: enabled && !pac && data['proxy'] == '127.0.0.1:$port',
+      proxy: enabled && !pac && matches,
       tunnel:
           device.isNotEmpty && device == data['device'] && data['up'] == true,
-      busy: enabled || pac,
     );
   }
 }
 
 const _windowsEvidence = r'''
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$p = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+$p = Get-ItemProperty $key -ErrorAction Stop
+$bytes = (Get-ItemProperty "$key\Connections" -Name DefaultConnectionSettings -ErrorAction SilentlyContinue).DefaultConnectionSettings
+$flags = if ($bytes.Length -ge 12) { [BitConverter]::ToUInt32($bytes,8) }
 $r = Find-NetRoute -RemoteIPAddress '1.1.1.1' -ErrorAction SilentlyContinue |
   Where-Object { $null -ne $_.DestinationPrefix } | Select-Object -First 1
 $a = if ($r) { Get-NetAdapter -IncludeHidden -InterfaceIndex $r.InterfaceIndex -ErrorAction SilentlyContinue }
-@{enabled=$p.ProxyEnable; proxy=$p.ProxyServer; pac=[bool]$p.AutoConfigURL;
+@{flags=$flags; enabled=$p.ProxyEnable; proxy=$p.ProxyServer; pac=[bool]$p.AutoConfigURL;
   device=$r.InterfaceAlias; up=($a.Status -eq 'Up')} | ConvertTo-Json -Compress
 ''';
 
 Future<String> _output(String path, List<String> args) async {
   final child = await Process.start(path, args);
-  final stdout = utf8.decoder.bind(child.stdout).join();
+  final stdout = const Utf8Decoder(
+    allowMalformed: true,
+  ).bind(child.stdout).join();
   unawaited(child.stderr.drain<void>());
   try {
-    return await stdout.timeout(const Duration(seconds: 6));
+    final output = await stdout.timeout(const Duration(seconds: 12));
+    if (await child.exitCode != 0) throw SetupIssue.proxy;
+    return output;
   } on TimeoutException {
     child.kill();
     rethrow;

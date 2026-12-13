@@ -38,7 +38,7 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
   }) async {
     calls[method] = arguments;
     final result = switch (method) {
-      CoreMethod.coreInitialized => true,
+      CoreMethod.coreInitialized || CoreMethod.configWebRtcUdpBlocked => true,
       CoreMethod.trafficCurrent ||
       CoreMethod.trafficTotal => {'up': 12, 'down': 34},
       CoreMethod.proxyTestDelay => {
@@ -330,6 +330,7 @@ void main() {
         'skip-cert-verify': false,
         'delay-test-timeout': defaultDelayTestTimeout,
         'mitm-capture': false,
+        'block-webrtc-udp': false,
       },
     });
     expect(handler.calls[CoreMethod.routeWatch], {'watch': true});
@@ -454,6 +455,7 @@ void main() {
     await handler.closeConnections();
 
     expect(await handler.isInit, isTrue);
+    expect(await handler.webRtcUdpBlocked, isTrue);
     expect(await handler.validateConfig('/config.yaml'), isNull);
     expect(handler.calls[CoreMethod.configValidate], {'path': '/config.yaml'});
   });

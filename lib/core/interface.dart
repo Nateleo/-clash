@@ -127,6 +127,12 @@ abstract class CoreHandlerInterface {
     return _command(CoreMethod.configUpdate, arguments: params.toJson());
   }
 
+  Future<bool> get webRtcUdpBlocked => _query(
+    CoreMethod.configWebRtcUdpBlocked,
+    _cast<bool>,
+    timeout: const Duration(seconds: 2),
+  );
+
   Future<String?> validateConfig(String path) {
     return _find(
       CoreMethod.configValidate,

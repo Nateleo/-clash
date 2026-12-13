@@ -40,6 +40,12 @@ class SystemProxyQueue {
   Future<void> _tail = Future.value();
   bool _closed = false;
   bool _applied = false;
+  bool _successful = true;
+
+  Future<bool> get settled async {
+    await _tail;
+    return _successful;
+  }
 
   SystemProxyQueue(this._proxy);
 
@@ -50,6 +56,7 @@ class SystemProxyQueue {
       }
       if (state.isStart && state.systemProxy) {
         _applied = true;
+        _successful = true;
         if (!await _proxy.start(
           state.port,
           state.bassDomain,
@@ -77,14 +84,17 @@ class SystemProxyQueue {
       return;
     }
     _applied = false;
+    _successful = true;
   }
 
   void _logFailure() {
+    _successful = false;
     commonPrint.log('update system proxy failed', logLevel: LogLevel.warning);
   }
 
   Future<void> _enqueue(Future<void> Function() task) {
     return _tail = _tail.then((_) => task()).catchError((Object error) {
+      _successful = false;
       commonPrint.log(
         'update system proxy failed: $error',
         logLevel: LogLevel.warning,

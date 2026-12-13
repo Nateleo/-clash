@@ -7536,36 +7536,6 @@ abstract class AppLocalizations {
   /// **'Claude Monitor'**
   String get claudeEnv;
 
-  /// No description provided for @geoTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Dedicated Chrome window'**
-  String get geoTitle;
-
-  /// No description provided for @geoNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'Network settings'**
-  String get geoNetwork;
-
-  /// No description provided for @geoSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'Other environment settings'**
-  String get geoSystem;
-
-  /// No description provided for @geoInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'The dedicated window blocks native web location. Pages receive simulated coordinates near the proxy exit or no location. Time zone and formats follow the exit. Language and fonts stay unchanged.'**
-  String get geoInfo;
-
-  /// No description provided for @geoNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Launching Chrome configures global mode, the system proxy and TUN. Canceling or switching nodes closes the window, clears temporary sign-ins and restores network settings.'**
-  String get geoNotice;
-
   /// No description provided for @geoStart.
   ///
   /// In en, this message translates to:
@@ -7575,49 +7545,43 @@ abstract class AppLocalizations {
   /// No description provided for @geoLaunchChrome.
   ///
   /// In en, this message translates to:
-  /// **'Launch Chrome'**
+  /// **'Launch AI Chrome'**
   String get geoLaunchChrome;
 
   /// No description provided for @geoReady.
   ///
   /// In en, this message translates to:
-  /// **'Ready'**
+  /// **'Environment configured'**
   String get geoReady;
 
   /// No description provided for @geoStop.
   ///
   /// In en, this message translates to:
-  /// **'Close and restore'**
+  /// **'Cancel configuration'**
   String get geoStop;
 
   /// No description provided for @geoNetworkCheck.
   ///
   /// In en, this message translates to:
-  /// **'Checking system proxy and TUN…'**
+  /// **'Configuring…'**
   String get geoNetworkCheck;
-
-  /// No description provided for @geoLocating.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking the Claude exit city…'**
-  String get geoLocating;
 
   /// No description provided for @geoChecking.
   ///
   /// In en, this message translates to:
-  /// **'Checking location and regional settings…'**
+  /// **'Launching…'**
   String get geoChecking;
 
   /// No description provided for @geoClosing.
   ///
   /// In en, this message translates to:
-  /// **'Closing and restoring…'**
+  /// **'Restoring…'**
   String get geoClosing;
 
   /// No description provided for @geoFailure.
   ///
   /// In en, this message translates to:
-  /// **'AI window setup incomplete'**
+  /// **'Action incomplete'**
   String get geoFailure;
 
   /// No description provided for @geoStopped.
@@ -7641,8 +7605,8 @@ abstract class AppLocalizations {
   /// No description provided for @geoProxy.
   ///
   /// In en, this message translates to:
-  /// **'The system proxy does not point to the Clash port. Check proxy settings.'**
-  String get geoProxy;
+  /// **'Could not switch the system proxy to port {port}. Check permissions and other proxy apps.'**
+  String geoProxy(int port);
 
   /// No description provided for @geoRoute.
   ///
@@ -7668,6 +7632,12 @@ abstract class AppLocalizations {
   /// **'The proxy or exit changed. Configure again.'**
   String get geoChanged;
 
+  /// No description provided for @geoWebRtc.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify that WebRTC UDP is disabled. Check the proxy core and Chrome policies.'**
+  String get geoWebRtc;
+
   /// No description provided for @geoVerifyFailed.
   ///
   /// In en, this message translates to:
@@ -7683,8 +7653,20 @@ abstract class AppLocalizations {
   /// No description provided for @geoConflict.
   ///
   /// In en, this message translates to:
-  /// **'Existing proxy settings or port authentication prevent automatic setup.'**
+  /// **'Port authentication prevents automatic proxy setup.'**
   String get geoConflict;
+
+  /// No description provided for @geoRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Some proxy settings could not be restored. Check system proxy settings and proxy environment variables.'**
+  String get geoRestore;
+
+  /// No description provided for @geoEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update local proxy environment variables. Check permissions.'**
+  String get geoEnvironment;
 }
 
 class _AppLocalizationsDelegate
