@@ -4039,4 +4039,78 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude环境监测';
+
+  @override
+  String get geoStart => '一键配置环境';
+
+  @override
+  String get geoLaunchChrome => '启动 AI 专用 Chrome';
+
+  @override
+  String get geoReady => '已配置环境';
+
+  @override
+  String get geoStop => '一键取消配置';
+
+  @override
+  String get geoNetworkCheck => '正在配置…';
+
+  @override
+  String get geoChecking => '正在启动…';
+
+  @override
+  String get geoClosing => '正在还原…';
+
+  @override
+  String get geoFailure => '操作未完成';
+
+  @override
+  String get geoStopped => '请先在正常模式下启动代理。';
+
+  @override
+  String get geoBrowser => '没有找到 Google Chrome，请先安装桌面正式版。';
+
+  @override
+  String get geoNode => '请在 GLOBAL 策略组中选择可用的代理节点。';
+
+  @override
+  String geoProxy(int port) {
+    return '系统代理未能切换到当前端口 $port。请检查系统权限或是否有其他应用正在改写代理。';
+  }
+
+  @override
+  String get geoRoute => '未确认虚拟网卡已接管路由，请检查授权、驱动及其他 VPN。';
+
+  @override
+  String get geoProbe => '虚拟网卡已建立，但未能验证独立测试连接经过 GLOBAL 节点。';
+
+  @override
+  String get geoMissing => '无法确认 Claude 出口 IP、坐标或时区，请检查节点后重试。';
+
+  @override
+  String get geoChanged => '代理或出口已变化，请重新配置。';
+
+  @override
+  String get geoWebRtc => '无法确认 WebRTC UDP 已禁用，请检查代理内核和 Chrome 管理策略。';
+
+  @override
+  String get geoVerifyFailed => '专用窗口启动或定位复检失败，请检查浏览器版本与管理策略。';
+
+  @override
+  String get geoCleanup => '专用窗口或临时文件未完全清理，请检查窗口和临时目录。';
+
+  @override
+  String get geoConflict => '当前端口开启了身份验证，无法自动设置系统代理。';
+
+  @override
+  String get geoRestore => '部分设置未能还原，请检查系统代理、代理环境变量和系统时区。';
+
+  @override
+  String get geoEnvironment => '无法同步本机的代理环境变量，请检查权限。';
+
+  @override
+  String get geoDnsLeak => '开启虚拟网卡后仍检测到 DNS 泄露，请检查节点连通性或本地 DNS 设置。';
+
+  @override
+  String get geoTimezone => '无法将系统时区切换为出口所在时区，请检查管理员权限后重试。';
 }

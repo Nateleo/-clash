@@ -7535,6 +7535,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Claude Monitor'**
   String get claudeEnv;
+
+  /// No description provided for @geoStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure environment'**
+  String get geoStart;
+
+  /// No description provided for @geoLaunchChrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch AI Chrome'**
+  String get geoLaunchChrome;
+
+  /// No description provided for @geoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment configured'**
+  String get geoReady;
+
+  /// No description provided for @geoStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel configuration'**
+  String get geoStop;
+
+  /// No description provided for @geoNetworkCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuring…'**
+  String get geoNetworkCheck;
+
+  /// No description provided for @geoChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Launching…'**
+  String get geoChecking;
+
+  /// No description provided for @geoClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get geoClosing;
+
+  /// No description provided for @geoFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Action incomplete'**
+  String get geoFailure;
+
+  /// No description provided for @geoStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the proxy outside safe mode first.'**
+  String get geoStopped;
+
+  /// No description provided for @geoBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Chrome was not found. Install the stable desktop version.'**
+  String get geoBrowser;
+
+  /// No description provided for @geoNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a proxy in the GLOBAL group.'**
+  String get geoNode;
+
+  /// No description provided for @geoProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch the system proxy to port {port}. Check permissions and other proxy apps.'**
+  String geoProxy(int port);
+
+  /// No description provided for @geoRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the TUN route. Check permissions, drivers and other VPNs.'**
+  String get geoRoute;
+
+  /// No description provided for @geoProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN exists but the test connection could not be verified through GLOBAL.'**
+  String get geoProbe;
+
+  /// No description provided for @geoMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the Claude exit IP, coordinates or time zone. Check the node and retry.'**
+  String get geoMissing;
+
+  /// No description provided for @geoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The proxy or exit changed. Configure again.'**
+  String get geoChanged;
+
+  /// No description provided for @geoWebRtc.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify that WebRTC UDP is disabled. Check the proxy core and Chrome policies.'**
+  String get geoWebRtc;
+
+  /// No description provided for @geoVerifyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser launch or location verification failed. Check browser version and policies.'**
+  String get geoVerifyFailed;
+
+  /// No description provided for @geoCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'The window or temporary files could not be fully cleaned up.'**
+  String get geoCleanup;
+
+  /// No description provided for @geoConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Port authentication prevents automatic proxy setup.'**
+  String get geoConflict;
+
+  /// No description provided for @geoRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Some settings could not be restored. Check system proxy, proxy environment variables, and system time zone.'**
+  String get geoRestore;
+
+  /// No description provided for @geoEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update local proxy environment variables. Check permissions.'**
+  String get geoEnvironment;
+
+  /// No description provided for @geoDnsLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS leak detected despite TUN strict route. Check local DNS settings and node routing.'**
+  String get geoDnsLeak;
+
+  /// No description provided for @geoTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch the system time zone to match the exit node. Check system permissions.'**
+  String get geoTimezone;
 }
 
 class _AppLocalizationsDelegate

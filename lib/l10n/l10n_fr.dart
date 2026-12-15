@@ -4341,4 +4341,90 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Moniteur Claude';
+
+  @override
+  String get geoStart => 'Configurer';
+
+  @override
+  String get geoLaunchChrome => 'Ouvrir Chrome pour l’IA';
+
+  @override
+  String get geoReady => 'Environnement configuré';
+
+  @override
+  String get geoStop => 'Fermer et restaurer';
+
+  @override
+  String get geoNetworkCheck => 'Configuration…';
+
+  @override
+  String get geoChecking => 'Ouverture…';
+
+  @override
+  String get geoClosing => 'Restauration…';
+
+  @override
+  String get geoFailure => 'Opération inachevée';
+
+  @override
+  String get geoStopped => 'Démarrez le proxy en mode normal.';
+
+  @override
+  String get geoBrowser =>
+      'Google Chrome est introuvable. Installez la version stable pour ordinateur.';
+
+  @override
+  String get geoNode => 'Choisissez un proxy dans GLOBAL.';
+
+  @override
+  String geoProxy(int port) {
+    return 'Impossible de régler le proxy système sur le port $port. Vérifiez les autorisations et les autres applications de proxy.';
+  }
+
+  @override
+  String get geoRoute =>
+      'Route TUN non confirmée. Vérifiez les autorisations, les pilotes et les autres VPN.';
+
+  @override
+  String get geoProbe => 'TUN existe mais le test via GLOBAL a échoué.';
+
+  @override
+  String get geoMissing =>
+      'IP de sortie Claude, position ou fuseau non vérifiés. Vérifiez le nœud.';
+
+  @override
+  String get geoChanged =>
+      'Le proxy ou la sortie a changé. Relancez la configuration.';
+
+  @override
+  String get geoWebRtc =>
+      'Impossible de confirmer la désactivation de WebRTC UDP. Vérifiez le moteur du proxy et les règles de Chrome.';
+
+  @override
+  String get geoVerifyFailed =>
+      'Échec du lancement ou de la vérification. Vérifiez la version et les règles du navigateur.';
+
+  @override
+  String get geoCleanup =>
+      'La fenêtre ou les fichiers temporaires n’ont pas été entièrement supprimés.';
+
+  @override
+  String get geoConflict =>
+      'L’authentification du port empêche la configuration automatique.';
+
+  @override
+  String get geoRestore =>
+      'Certains réglages n’ont pas été restaurés. Vérifiez le proxy système, ses variables et le fuseau horaire.';
+
+  @override
+  String get geoEnvironment =>
+      'Impossible de mettre à jour les variables du proxy. Vérifiez les autorisations.';
+
+  @override
+  String get geoDnsLeak =>
+      'Une fuite DNS a été détectée après activation du TUN. Vérifiez le nœud et les réglages DNS.';
+
+  @override
+  String get geoTimezone =>
+      'Impossible de changer le fuseau horaire du système pour correspondre au nœud. Vérifiez les permissions.';
 }

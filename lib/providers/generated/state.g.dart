@@ -48,7 +48,7 @@ final class UpdateParamsProvider
   }
 }
 
-String _$updateParamsHash() => r'1613b6a3bfcd12d659c60d1fa8289ea257d662b4';
+String _$updateParamsHash() => r'fcacecf4f52a3afe02d1bb597a93d33a52c1b2c6';
 
 @ProviderFor(coreOptions)
 final coreOptionsProvider = CoreOptionsProvider._();
@@ -89,7 +89,7 @@ final class CoreOptionsProvider
   }
 }
 
-String _$coreOptionsHash() => r'eda5c10501a808d6b6cc575e0841155d88dfc2ba';
+String _$coreOptionsHash() => r'1435be9b1a8729d5eb7702b1836387ee2968d4f7';
 
 @ProviderFor(setupPatch)
 final setupPatchProvider = SetupPatchProvider._();
@@ -179,7 +179,7 @@ final class SetupPatchProvider
   }
 }
 
-String _$setupPatchHash() => r'd09fb41d40ced4cd47c9131fe55e983e35128724';
+String _$setupPatchHash() => r'50d0652138d2d5002ce801536b0d7bb5511e585f';
 
 @ProviderFor(trayState)
 final trayStateProvider = TrayStateProvider._();
@@ -3768,7 +3768,7 @@ final class ProfileOverridesProvider
   }
 }
 
-String _$profileOverridesHash() => r'2df5e22d0d782b85bf22a0206b6066c26e77bd18';
+String _$profileOverridesHash() => r'45e8c164a189479ec0aa7dfef4a8e19787980c16';
 
 /// What the user set over the profile: a custom profile's own settings over
 /// the app's TUN overrides, or the app's overrides for any other profile.

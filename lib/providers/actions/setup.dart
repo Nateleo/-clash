@@ -589,7 +589,8 @@ class SetupAction extends _$SetupAction {
         ),
       ),
     );
-    final appendSystemDns = networkSetting.appendSystemDns;
+    final aiActive = ref.read(aiNetworkOverrideProvider) != null;
+    final appendSystemDns = !aiActive && networkSetting.appendSystemDns;
     final isCustom = setupState.profileType == ProfileType.custom;
     final scriptContent = isCustom ? null : await setupState.script?.content;
     final hasScript = scriptContent?.isNotEmpty == true;
@@ -746,6 +747,7 @@ class SetupAction extends _$SetupAction {
   }
 
   PatchClashConfig _effectivePatchConfig(PatchClashConfig patchConfig) {
+    final aiActive = ref.read(aiNetworkOverrideProvider) != null;
     if (ref.read(safeModeProvider)) {
       return patchConfig.copyWith(
         tun: patchConfig.tun.copyWith(enable: false),
@@ -755,7 +757,7 @@ class SetupAction extends _$SetupAction {
     final authorized =
         ref.read(authorizedTunEnableProvider) ==
         TunAuthorizationState.authorized;
-    return patchConfig.copyWith(
+    final effective = patchConfig.copyWith(
       tun: patchConfig.tun.copyWith(
         enable: patchConfig.tun.enable && authorized,
       ),
@@ -763,6 +765,7 @@ class SetupAction extends _$SetupAction {
           ? ExternalControllerStatus.close
           : patchConfig.externalController,
     );
+    return aiActive ? forceAiGeneralOverrides(effective) : effective;
   }
 
   @protected

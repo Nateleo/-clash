@@ -127,7 +127,17 @@ Future<ExitIpInfo?> lookupDetailedIpInfo(
   CancelToken? cancelToken,
   Duration timeout = const Duration(seconds: 8),
 }) async {
-  ExitIpInfo? primary = await _queryIpApiIs(
+  ExitIpInfo? primary = await _queryIpQueryIo(
+    dio,
+    ip,
+    cancelToken: cancelToken,
+    timeout: timeout,
+  );
+  if (primary != null) {
+    return primary;
+  }
+
+  primary = await _queryIpApiIs(
     dio,
     ip,
     cancelToken: cancelToken,
@@ -193,6 +203,79 @@ Future<ExitIpInfo?> lookupDetailedIpInfo(
   return ExitIpInfo(ip: ip);
 }
 
+String? _formatAsn(Object? rawAsn) {
+  if (rawAsn == null) {
+    return null;
+  }
+  final text = rawAsn.toString().trim();
+  if (text.isEmpty) {
+    return null;
+  }
+  return text.toUpperCase().startsWith('AS') ? text.toUpperCase() : 'AS$text';
+}
+
+Future<ExitIpInfo?> _queryIpQueryIo(
+  Dio dio,
+  String ip, {
+  CancelToken? cancelToken,
+  required Duration timeout,
+}) async {
+  try {
+    final response = await dio
+        .get<String>(
+          'https://api.ipquery.io/${Uri.encodeComponent(ip)}?format=json',
+          cancelToken: cancelToken,
+          options: Options(
+            responseType: ResponseType.plain,
+            validateStatus: (_) => true,
+          ),
+        )
+        .timeout(timeout);
+    if (response.statusCode != HttpStatus.ok || response.data == null) {
+      return null;
+    }
+    final json = jsonDecode(response.data!);
+    if (json is! Map<String, dynamic>) {
+      return null;
+    }
+    final location = json['location'];
+    if (location is! Map) {
+      return null;
+    }
+    final countryCode = (location['country_code'] as String?)?.trim();
+    if (countryCode == null || countryCode.length != 2) {
+      return null;
+    }
+    final ispObj = json['isp'];
+    final riskObj = json['risk'];
+    final org = ispObj is Map
+        ? (ispObj['org'] as String?) ?? (ispObj['isp'] as String?)
+        : null;
+    final isp = ispObj is Map ? ispObj['isp'] as String? ?? org : org;
+    return ExitIpInfo(
+      ip: ip,
+      countryCode: countryCode.toUpperCase(),
+      countryName: countryDisplayName(
+        countryCode,
+        fallback: location['country'] as String?,
+      ),
+      region: location['state'] as String?,
+      city: location['city'] as String?,
+      timezone: location['timezone'] as String?,
+      asn: ispObj is Map ? _formatAsn(ispObj['asn']) : null,
+      organization: org,
+      isp: isp,
+      isDatacenter: riskObj is Map ? riskObj['is_datacenter'] as bool? : null,
+      isVpn: riskObj is Map ? riskObj['is_vpn'] as bool? : null,
+      isProxy: riskObj is Map ? riskObj['is_proxy'] as bool? : null,
+      isTor: riskObj is Map ? riskObj['is_tor'] as bool? : null,
+      source: 'ipquery.io',
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<IpQuality?> _lookupIpQualitySafe(
   Dio dio,
   String ip, {
@@ -235,14 +318,17 @@ Future<ExitIpInfo?> _queryIpApiIs(
     final asnObj = json['asn'];
     final companyObj = json['company'];
     final countryCode = location is Map
-        ? location['country_code'] as String?
+        ? (location['country_code'] as String?)?.trim()
         : null;
+    if (countryCode == null || countryCode.length != 2) {
+      return null;
+    }
     final countryRaw = location is Map ? location['country'] as String? : null;
     final region = location is Map ? location['state'] as String? : null;
     final city = location is Map ? location['city'] as String? : null;
     final timezone = location is Map ? location['timezone'] as String? : null;
     final asnNum = asnObj is Map ? asnObj['asn'] : null;
-    final asnStr = asnNum != null ? 'AS$asnNum' : null;
+    final asnStr = _formatAsn(asnNum);
     final org =
         (asnObj is Map ? asnObj['org'] as String? : null) ??
         (companyObj is Map ? companyObj['name'] as String? : null);
@@ -251,7 +337,7 @@ Future<ExitIpInfo?> _queryIpApiIs(
 
     return ExitIpInfo(
       ip: ip,
-      countryCode: countryCode,
+      countryCode: countryCode.toUpperCase(),
       countryName: countryDisplayName(countryCode, fallback: countryRaw),
       region: region,
       city: city,
@@ -549,12 +635,19 @@ Future<DnsLeakResult> probeDnsLeak(
         if (dns is Map && dns['ip'] is String) {
           final ip = (dns['ip'] as String).trim();
           if (isPublicIpAddress(ip)) {
-            final geo = await _queryIpWhoIs(
-              dio,
-              ip,
-              cancelToken: cancelToken,
-              timeout: const Duration(seconds: 5),
-            );
+            final geo =
+                await _queryIpWhoIs(
+                  dio,
+                  ip,
+                  cancelToken: cancelToken,
+                  timeout: const Duration(seconds: 5),
+                ) ??
+                await _queryIpQueryIo(
+                  dio,
+                  ip,
+                  cancelToken: cancelToken,
+                  timeout: const Duration(seconds: 5),
+                );
             servers.add(
               DnsServerEntry(
                 ip: ip,

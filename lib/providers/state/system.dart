@@ -6,12 +6,14 @@ UpdateParams updateParams(Ref ref) {
     networkSettingProvider.select((state) => state.authentication),
   );
   final options = ref.watch(coreOptionsProvider);
+  final aiActive = ref.watch(aiNetworkOverrideProvider) != null;
   return ref.watch(
     patchClashConfigProvider.select(
-      (state) => state.toUpdateParams(
-        authentication: authentication.credentials,
-        options: options,
-      ),
+      (state) =>
+          (aiActive ? forceAiGeneralOverrides(state) : state).toUpdateParams(
+            authentication: authentication.credentials,
+            options: options,
+          ),
     ),
   );
 }
@@ -36,19 +38,24 @@ CoreOptions coreOptions(Ref ref) {
     skipCertVerify: !checkCertificate,
     delayTestTimeout: delayTestTimeout,
     mitmCapture: rsFeature && mitmCapture,
+    blockWebRtcUdp: ref.watch(aiNetworkOverrideProvider) != null,
   );
 }
 
 @riverpod
 ({PatchClashConfig patchConfig, bool appendSystemDns, bool bypassPrivateRoute})
 setupPatch(Ref ref) {
+  final aiActive = ref.watch(aiNetworkOverrideProvider) != null;
+  final patchConfig = ref.watch(
+    patchClashConfigProvider.select((state) => state.setupOnly),
+  );
   return (
-    patchConfig: ref.watch(
-      patchClashConfigProvider.select((state) => state.setupOnly),
-    ),
-    appendSystemDns: ref.watch(
-      networkSettingProvider.select((state) => state.appendSystemDns),
-    ),
+    patchConfig: aiActive ? forceAiGeneralOverrides(patchConfig) : patchConfig,
+    appendSystemDns:
+        !aiActive &&
+        ref.watch(
+          networkSettingProvider.select((state) => state.appendSystemDns),
+        ),
     // Android's VPN service takes it on its next start instead.
     bypassPrivateRoute:
         system.isDesktop &&

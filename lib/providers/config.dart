@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/ai_network_override.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/config.g.dart';
@@ -111,6 +112,7 @@ class ExcludeSSIDs extends _$ExcludeSSIDs with AutoDisposeNotifierMixin {
 
 @Riverpod(name: 'configProvider')
 Config _config(Ref ref) {
+  final baseline = ref.watch(aiNetworkOverrideProvider);
   final appSettingProps = ref.watch(appSettingProvider);
   final windowProps = ref.watch(windowSettingProvider);
   final vpnProps = ref.watch(vpnSettingProvider);
@@ -126,13 +128,14 @@ Config _config(Ref ref) {
     appSettingProps: appSettingProps,
     windowProps: windowProps,
     vpnProps: vpnProps,
-    networkProps: networkProps,
+    networkProps: baseline?.restoreNetwork(networkProps) ?? networkProps,
     themeProps: themeProps,
     currentProfileId: currentProfileId,
     davProps: davProps,
     hotKeyActions: hotKeyActions,
     proxiesStyleProps: proxiesStyleProps,
-    patchClashConfig: patchClashConfig,
+    patchClashConfig:
+        baseline?.restoreClash(patchClashConfig) ?? patchClashConfig,
     excludeSSIDs: excludeSSIDs,
   );
 }

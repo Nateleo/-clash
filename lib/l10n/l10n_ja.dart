@@ -4086,4 +4086,79 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude環境診断';
+
+  @override
+  String get geoStart => '環境を設定';
+
+  @override
+  String get geoLaunchChrome => 'AI 専用 Chrome を起動';
+
+  @override
+  String get geoReady => '環境を設定済み';
+
+  @override
+  String get geoStop => '閉じて元に戻す';
+
+  @override
+  String get geoNetworkCheck => '設定中…';
+
+  @override
+  String get geoChecking => '起動中…';
+
+  @override
+  String get geoClosing => '復元中…';
+
+  @override
+  String get geoFailure => '操作を完了できません';
+
+  @override
+  String get geoStopped => '通常モードでプロキシを起動してください。';
+
+  @override
+  String get geoBrowser => 'Google Chrome が見つかりません。デスクトップ安定版をインストールしてください。';
+
+  @override
+  String get geoNode => 'GLOBAL でプロキシを選択してください。';
+
+  @override
+  String geoProxy(int port) {
+    return 'システムプロキシをポート $port に設定できません。権限と他のプロキシアプリを確認してください。';
+  }
+
+  @override
+  String get geoRoute => 'TUN 経路を確認できません。権限、ドライバー、他の VPN を確認してください。';
+
+  @override
+  String get geoProbe => 'TUN はありますが、GLOBAL 経由のテスト接続を確認できません。';
+
+  @override
+  String get geoMissing => 'Claude の出口 IP、座標、時刻情報を確認できません。ノードを確認してください。';
+
+  @override
+  String get geoChanged => 'プロキシまたは出口が変わりました。再設定してください。';
+
+  @override
+  String get geoWebRtc =>
+      'WebRTC UDP の無効化を確認できません。プロキシコアと Chrome ポリシーを確認してください。';
+
+  @override
+  String get geoVerifyFailed => 'ブラウザー起動または位置確認に失敗しました。バージョンとポリシーを確認してください。';
+
+  @override
+  String get geoCleanup => '専用ウィンドウまたは一時ファイルを完全に削除できませんでした。';
+
+  @override
+  String get geoConflict => 'ポート認証が有効なため自動設定できません。';
+
+  @override
+  String get geoRestore => '一部の設定を復元できません。システムプロキシ・環境変数・システムタイムゾーンを確認してください。';
+
+  @override
+  String get geoEnvironment => 'プロキシの環境変数を更新できません。権限を確認してください。';
+
+  @override
+  String get geoDnsLeak => 'DNS リークが検出されました。ノード設定とローカル DNS 設定を確認してください。';
+
+  @override
+  String get geoTimezone => 'システムのタイムゾーンを出口ノードに合わせられませんでした。権限を確認してください。';
 }

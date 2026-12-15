@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import 'claude_env_models.dart';
 import 'claude_region_policy.dart';
+import 'desktop/system_timezone.dart';
 
 const _emojiFonts = <String>{
   'apple color emoji',
@@ -37,11 +38,16 @@ const _cnBrandKeywords = <String>[
 Future<LocalEnvironmentInfo> collectLocalEnvironment({
   ExitIpInfo? primaryExit,
   Future<List<String>> Function()? fontReader,
+  Future<({String name, int offsetMinutes})?> Function()? timezoneReader,
 }) async {
   final fonts = await (fontReader ?? loadSystemFontFamilies)();
   final fontInference = inferFontRegion(fonts, primaryExit?.countryCode);
-  final tzOffsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
-  final tzName = await _resolveTimezoneName();
+  final freshTz = await (timezoneReader ?? readFreshOsTimezone)();
+  final tzOffsetMinutes =
+      freshTz?.offsetMinutes ?? DateTime.now().timeZoneOffset.inMinutes;
+  final tzName = (freshTz?.name.isNotEmpty == true)
+      ? freshTz!.name
+      : await _resolveTimezoneName();
   final tzConsistent = isTimezoneConsistentWithIp(
     localTimezoneName: tzName,
     localOffsetMinutes: tzOffsetMinutes,

@@ -1,5 +1,34 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:fl_clash/features/claude_env/claude_network_probes.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _StubAdapter implements HttpClientAdapter {
+  _StubAdapter(this.handler);
+
+  final (int status, String body) Function(Uri uri) handler;
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final (status, body) = handler(options.uri);
+    return ResponseBody.fromString(
+      body,
+      status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json; charset=utf-8'],
+      },
+    );
+  }
+}
 
 void main() {
   test('parseCdnCgiTrace extracts key-value fields cleanly', () {
@@ -41,4 +70,96 @@ colo=LAX
     expect(list[1].statusLabel, 'Degraded');
     expect(list[2].name, 'Claude Code');
   });
+
+  test(
+    'lookupDetailedIpInfo parses ipquery.io rich response cleanly',
+    () async {
+      final dio = Dio()
+        ..httpClientAdapter = _StubAdapter((uri) {
+          if (uri.host == 'api.ipquery.io') {
+            return (
+              200,
+              jsonEncode({
+                'ip': '38.244.27.19',
+                'isp': {
+                  'asn': 'AS174',
+                  'org': 'Cogent Communications, LLC',
+                  'isp': 'Cogent Communications, LLC',
+                },
+                'location': {
+                  'country': 'United States',
+                  'country_code': 'US',
+                  'city': 'Los Angeles',
+                  'state': 'California',
+                  'timezone': 'America/Los_Angeles',
+                },
+                'risk': {
+                  'is_vpn': false,
+                  'is_proxy': false,
+                  'is_tor': false,
+                  'is_datacenter': false,
+                },
+              }),
+            );
+          }
+          return (404, '{}');
+        });
+      final info = await lookupDetailedIpInfo(dio, '38.244.27.19');
+      expect(info, isNotNull);
+      expect(info!.countryCode, 'US');
+      expect(info.countryName, '美国');
+      expect(info.city, 'Los Angeles');
+      expect(info.timezone, 'America/Los_Angeles');
+      expect(info.asn, 'AS174');
+      expect(info.isDatacenter, isFalse);
+      expect(info.source, 'ipquery.io');
+    },
+  );
+
+  test(
+    'lookupDetailedIpInfo skips flat ipapi.is lacking country_code and falls back',
+    () async {
+      final dio = Dio()
+        ..httpClientAdapter = _StubAdapter((uri) {
+          if (uri.host == 'api.ipapi.is') {
+            return (
+              200,
+              jsonEncode({
+                'ip': '38.244.27.19',
+                'company': 'NetLab',
+                'city': 'Los Angeles',
+                'country': 'United States',
+                'timezone': 'America/Los_Angeles',
+              }),
+            );
+          }
+          if (uri.host == 'ipwho.is') {
+            return (
+              200,
+              jsonEncode({
+                'ip': '38.244.27.19',
+                'success': true,
+                'country': 'United States',
+                'country_code': 'US',
+                'region': 'California',
+                'city': 'Los Angeles',
+                'timezone': {'id': 'America/Los_Angeles', 'offset': -28800},
+                'connection': {
+                  'asn': 174,
+                  'org': 'NetLab',
+                  'isp': 'Cogent Communications',
+                },
+              }),
+            );
+          }
+          return (503, '{}');
+        });
+      final info = await lookupDetailedIpInfo(dio, '38.244.27.19');
+      expect(info, isNotNull);
+      expect(info!.countryCode, 'US');
+      expect(info.countryName, '美国');
+      expect(info.city, 'Los Angeles');
+      expect(info.timezone, 'America/Los_Angeles');
+    },
+  );
 }

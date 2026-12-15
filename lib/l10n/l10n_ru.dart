@@ -4288,4 +4288,90 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Монитор Claude';
+
+  @override
+  String get geoStart => 'Настроить среду';
+
+  @override
+  String get geoLaunchChrome => 'Запустить Chrome для ИИ';
+
+  @override
+  String get geoReady => 'Среда настроена';
+
+  @override
+  String get geoStop => 'Закрыть и восстановить';
+
+  @override
+  String get geoNetworkCheck => 'Настройка…';
+
+  @override
+  String get geoChecking => 'Запуск…';
+
+  @override
+  String get geoClosing => 'Восстановление…';
+
+  @override
+  String get geoFailure => 'Операция не завершена';
+
+  @override
+  String get geoStopped => 'Запустите прокси в обычном режиме.';
+
+  @override
+  String get geoBrowser =>
+      'Google Chrome не найден. Установите стабильную версию для компьютера.';
+
+  @override
+  String get geoNode => 'Выберите прокси в группе GLOBAL.';
+
+  @override
+  String geoProxy(int port) {
+    return 'Не удалось переключить системный прокси на порт $port. Проверьте права и другие приложения прокси.';
+  }
+
+  @override
+  String get geoRoute =>
+      'Проверьте права, драйверы и другие VPN. Маршрут TUN не подтверждён.';
+
+  @override
+  String get geoProbe =>
+      'TUN создан, но тестовое соединение через GLOBAL не подтверждено.';
+
+  @override
+  String get geoMissing =>
+      'Не удалось проверить IP выхода Claude, координаты или часовой пояс.';
+
+  @override
+  String get geoChanged => 'Прокси или выход изменился. Повторите настройку.';
+
+  @override
+  String get geoWebRtc =>
+      'Не удалось подтвердить отключение WebRTC UDP. Проверьте ядро прокси и политики Chrome.';
+
+  @override
+  String get geoVerifyFailed =>
+      'Не удалось открыть окно или проверить позицию. Проверьте версию и политики браузера.';
+
+  @override
+  String get geoCleanup =>
+      'Окно или временные файлы не удалось полностью удалить.';
+
+  @override
+  String get geoConflict =>
+      'Аутентификация порта препятствует автоматической настройке.';
+
+  @override
+  String get geoRestore =>
+      'Не все настройки восстановлены. Проверьте системный прокси, переменные среды и часовой пояс.';
+
+  @override
+  String get geoEnvironment =>
+      'Не удалось обновить переменные среды прокси. Проверьте права.';
+
+  @override
+  String get geoDnsLeak =>
+      'Обнаружена утечка DNS после включения TUN. Проверьте узел и настройки DNS.';
+
+  @override
+  String get geoTimezone =>
+      'Не удалось переключить системный часовой пояс на пояс выходного узла. Проверьте права.';
 }

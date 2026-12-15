@@ -4164,4 +4164,80 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude 환경 진단';
+
+  @override
+  String get geoStart => '환경 설정';
+
+  @override
+  String get geoLaunchChrome => 'AI 전용 Chrome 실행';
+
+  @override
+  String get geoReady => '환경 설정 완료';
+
+  @override
+  String get geoStop => '닫고 복원';
+
+  @override
+  String get geoNetworkCheck => '설정 중…';
+
+  @override
+  String get geoChecking => '실행 중…';
+
+  @override
+  String get geoClosing => '복원 중…';
+
+  @override
+  String get geoFailure => '작업 미완료';
+
+  @override
+  String get geoStopped => '일반 모드에서 프록시를 먼저 시작하세요.';
+
+  @override
+  String get geoBrowser => 'Google Chrome을 찾을 수 없습니다. 데스크톱용 정식 버전을 설치하세요.';
+
+  @override
+  String get geoNode => 'GLOBAL 그룹에서 프록시를 선택하세요.';
+
+  @override
+  String geoProxy(int port) {
+    return '시스템 프록시를 포트 $port(으)로 변경할 수 없습니다. 권한과 다른 프록시 앱을 확인하세요.';
+  }
+
+  @override
+  String get geoRoute => 'TUN 경로를 확인할 수 없습니다. 권한, 드라이버, 다른 VPN을 확인하세요.';
+
+  @override
+  String get geoProbe => 'TUN이 있지만 GLOBAL을 통한 테스트 연결이 확인되지 않았습니다.';
+
+  @override
+  String get geoMissing => 'Claude 출구 IP, 좌표 또는 시간대를 확인할 수 없습니다.';
+
+  @override
+  String get geoChanged => '프록시 또는 출구가 바뀌었습니다. 다시 설정하세요.';
+
+  @override
+  String get geoWebRtc =>
+      'WebRTC UDP 차단을 확인할 수 없습니다. 프록시 코어와 Chrome 정책을 확인하세요.';
+
+  @override
+  String get geoVerifyFailed => '창 실행 또는 위치 확인 실패. 브라우저 버전 및 정책을 확인하세요.';
+
+  @override
+  String get geoCleanup => '전용 창 또는 임시 파일을 완전히 정리하지 못했습니다.';
+
+  @override
+  String get geoConflict => '포트 인증 때문에 자동 설정할 수 없습니다.';
+
+  @override
+  String get geoRestore =>
+      '일부 설정을 복원하지 못했습니다. 시스템 프록시, 환경 변수 및 시스템 시간대를 확인하세요.';
+
+  @override
+  String get geoEnvironment => '프록시 환경 변수를 업데이트할 수 없습니다. 권한을 확인하세요.';
+
+  @override
+  String get geoDnsLeak => 'DNS 유출이 감지되었습니다. 노드 라우팅과 로컬 DNS 설정을 확인하세요.';
+
+  @override
+  String get geoTimezone => '출구 노드에 맞게 시스템 시간대를 변경하지 못했습니다. 관리자 권한을 확인하세요.';
 }

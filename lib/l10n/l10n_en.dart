@@ -4291,4 +4291,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Claude Monitor';
+
+  @override
+  String get geoStart => 'Configure environment';
+
+  @override
+  String get geoLaunchChrome => 'Launch AI Chrome';
+
+  @override
+  String get geoReady => 'Environment configured';
+
+  @override
+  String get geoStop => 'Cancel configuration';
+
+  @override
+  String get geoNetworkCheck => 'Configuring…';
+
+  @override
+  String get geoChecking => 'Launching…';
+
+  @override
+  String get geoClosing => 'Restoring…';
+
+  @override
+  String get geoFailure => 'Action incomplete';
+
+  @override
+  String get geoStopped => 'Start the proxy outside safe mode first.';
+
+  @override
+  String get geoBrowser =>
+      'Google Chrome was not found. Install the stable desktop version.';
+
+  @override
+  String get geoNode => 'Select a proxy in the GLOBAL group.';
+
+  @override
+  String geoProxy(int port) {
+    return 'Could not switch the system proxy to port $port. Check permissions and other proxy apps.';
+  }
+
+  @override
+  String get geoRoute =>
+      'Could not verify the TUN route. Check permissions, drivers and other VPNs.';
+
+  @override
+  String get geoProbe =>
+      'TUN exists but the test connection could not be verified through GLOBAL.';
+
+  @override
+  String get geoMissing =>
+      'Could not verify the Claude exit IP, coordinates or time zone. Check the node and retry.';
+
+  @override
+  String get geoChanged => 'The proxy or exit changed. Configure again.';
+
+  @override
+  String get geoWebRtc =>
+      'Could not verify that WebRTC UDP is disabled. Check the proxy core and Chrome policies.';
+
+  @override
+  String get geoVerifyFailed =>
+      'Browser launch or location verification failed. Check browser version and policies.';
+
+  @override
+  String get geoCleanup =>
+      'The window or temporary files could not be fully cleaned up.';
+
+  @override
+  String get geoConflict =>
+      'Port authentication prevents automatic proxy setup.';
+
+  @override
+  String get geoRestore =>
+      'Some settings could not be restored. Check system proxy, proxy environment variables, and system time zone.';
+
+  @override
+  String get geoEnvironment =>
+      'Could not update local proxy environment variables. Check permissions.';
+
+  @override
+  String get geoDnsLeak =>
+      'DNS leak detected despite TUN strict route. Check local DNS settings and node routing.';
+
+  @override
+  String get geoTimezone =>
+      'Could not switch the system time zone to match the exit node. Check system permissions.';
 }

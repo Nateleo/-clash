@@ -6,7 +6,7 @@ on:
       tag:
         description: 'Release version tag (e.g. v0.9.5-claude.1)'
         required: false
-        default: 'v0.9.5-claude.3'
+        default: 'v0.9.5-claude.4'
   push:
     tags:
       - 'v*'

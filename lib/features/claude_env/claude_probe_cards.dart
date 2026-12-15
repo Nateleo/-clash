@@ -12,19 +12,22 @@ class ClaudeProbeCardsRow extends StatelessWidget {
   const ClaudeProbeCardsRow({
     super.key,
     required this.state,
+    this.webRtcBlockedByCore = false,
     required this.onRefreshAvailability,
     required this.onQueryDns,
     required this.onQueryWebRtc,
   });
 
   final ClaudeEnvState state;
+  final bool webRtcBlockedByCore;
   final VoidCallback onRefreshAvailability;
   final VoidCallback onQueryDns;
-  final VoidCallback onQueryWebRtc;
+  final VoidCallback? onQueryWebRtc;
 
   @override
   Widget build(BuildContext context) {
     return ClaudeResponsiveGrid(
+      desktopColumns: 3,
       children: [
         _AvailabilityCard(
           availability: state.availability,
@@ -38,6 +41,7 @@ class ClaudeProbeCardsRow extends StatelessWidget {
         _WebRtcLeakCard(
           webRtcLeak: state.webRtcLeak,
           hideIp: state.hideIp,
+          blockedByCore: webRtcBlockedByCore,
           onQueryWebRtc: onQueryWebRtc,
         ),
       ],
@@ -308,27 +312,34 @@ class _WebRtcLeakCard extends StatelessWidget {
   const _WebRtcLeakCard({
     required this.webRtcLeak,
     required this.hideIp,
+    required this.blockedByCore,
     required this.onQueryWebRtc,
   });
 
   final WebRtcLeakResult webRtcLeak;
   final bool hideIp;
-  final VoidCallback onQueryWebRtc;
+  final bool blockedByCore;
+  final VoidCallback? onQueryWebRtc;
 
   @override
   Widget build(BuildContext context) {
     final loading = webRtcLeak.state == ProbeLoadState.loading;
-    final (String statusLabel, ClaudeTagTone tone) = switch (webRtcLeak.state) {
-      ProbeLoadState.idle => ('未检测', ClaudeTagTone.neutral),
-      ProbeLoadState.loading => ('检测中', ClaudeTagTone.neutral),
-      ProbeLoadState.unavailable => ('检测未完成', ClaudeTagTone.neutral),
-      ProbeLoadState.ready =>
-        webRtcLeak.ips.isEmpty
-            ? ('未检出公网地址', ClaudeTagTone.ok)
-            : webRtcLeak.leaked
-            ? ('检测到泄露', ClaudeTagTone.bad)
-            : ('无泄露', ClaudeTagTone.ok),
-    };
+    final (
+      String statusLabel,
+      ClaudeTagTone tone,
+    ) = blockedByCore && !webRtcLeak.leaked
+        ? ('内核已拦截', ClaudeTagTone.ok)
+        : switch (webRtcLeak.state) {
+            ProbeLoadState.idle => ('未检测', ClaudeTagTone.neutral),
+            ProbeLoadState.loading => ('检测中', ClaudeTagTone.neutral),
+            ProbeLoadState.unavailable => ('检测未完成', ClaudeTagTone.neutral),
+            ProbeLoadState.ready =>
+              webRtcLeak.ips.isEmpty
+                  ? ('未检出公网地址', ClaudeTagTone.neutral)
+                  : webRtcLeak.leaked
+                  ? ('检测到泄露', ClaudeTagTone.bad)
+                  : ('无泄露', ClaudeTagTone.ok),
+          };
 
     final primaryIp = webRtcLeak.ips.isNotEmpty ? webRtcLeak.ips.first : null;
     final regionText = webRtcLeak.primaryCountryName != null
@@ -348,7 +359,7 @@ class _WebRtcLeakCard extends StatelessWidget {
                 style: AppTextStyle.subheadline.of(context, emphasized: true),
               ),
               OutlinedButton(
-                onPressed: loading ? null : onQueryWebRtc,
+                onPressed: (loading || blockedByCore) ? null : onQueryWebRtc,
                 style: ButtonStyle.from(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -356,7 +367,10 @@ class _WebRtcLeakCard extends StatelessWidget {
                   ),
                   minimumSize: const Size(64, 28),
                 ),
-                child: Text('深度查询', style: AppTextStyle.caption1.of(context)),
+                child: Text(
+                  blockedByCore ? '拦截中' : '深度查询',
+                  style: AppTextStyle.caption1.of(context),
+                ),
               ),
             ],
           ),

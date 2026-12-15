@@ -80,7 +80,8 @@ Future<String?> profileMatchTarget(Ref ref, int profileId) async {
 @riverpod
 ProfileOverrides profileOverrides(Ref ref, int? profileId) {
   final profile = ref.watch(profileProvider(profileId));
-  return profile?.type == ProfileType.custom
+  final aiActive = ref.watch(aiNetworkOverrideProvider) != null;
+  final base = profile?.type == ProfileType.custom
       ? ref.watch(
           patchClashConfigProvider.select(
             (state) => profile!.overrides.overAppTun(
@@ -101,6 +102,7 @@ ProfileOverrides profileOverrides(Ref ref, int? profileId) {
             ),
           ),
         );
+  return aiActive ? applyAiProfileOverrides(base) : base;
 }
 
 @riverpod

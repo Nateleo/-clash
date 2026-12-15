@@ -22,11 +22,12 @@ const (
 	coreMemoryMethod      CoreMethod = "core.memory"
 	coreCrashMethod       CoreMethod = "core.crash"
 
-	configSetupMethod    CoreMethod = "config.setup"
-	configUpdateMethod   CoreMethod = "config.update"
-	configValidateMethod CoreMethod = "config.validate"
-	configDecryptMethod  CoreMethod = "config.decrypt"
-	configReadMethod     CoreMethod = "config.read"
+	configSetupMethod            CoreMethod = "config.setup"
+	configUpdateMethod           CoreMethod = "config.update"
+	configValidateMethod         CoreMethod = "config.validate"
+	configDecryptMethod          CoreMethod = "config.decrypt"
+	configReadMethod             CoreMethod = "config.read"
+	configWebRtcUdpBlockedMethod CoreMethod = "config.webRtcUdpBlocked"
 
 	profileBaseMethod        CoreMethod = "profile.base"
 	profileOutboundsMethod   CoreMethod = "profile.outbounds"
@@ -131,6 +132,7 @@ type CoreOptions struct {
 	// keeps the timeout in force.
 	DelayTestTimeout int64 `json:"delay-test-timeout"`
 	MITMCapture      bool  `json:"mitm-capture"`
+	BlockWebRTCUDP   bool  `json:"block-webrtc-udp"`
 }
 
 type SetupBase struct {

@@ -369,7 +369,7 @@ class _RiskDetailsColumn extends StatelessWidget {
                         ),
                       ),
                       TextSpan(
-                        text: '计入 WebRTC、DNS、时区、字体等检测结果',
+                        text: '计入 DNS、时区、字体等已检测的项目',
                         style: AppTextStyle.caption1
                             .of(context)
                             .copyWith(color: colorScheme.onSurfaceVariant),

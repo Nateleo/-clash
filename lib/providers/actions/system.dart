@@ -44,6 +44,12 @@ class SystemAction extends _$SystemAction {
 
   @protected
   Future<void> cleanupExitResources(bool needSave) async {
+    if (ref.exists(locationControllerProvider)) {
+      await ref
+          .read(locationControllerProvider.notifier)
+          .stop()
+          .timeout(const Duration(milliseconds: 1200), onTimeout: () {});
+    }
     final saveOperation = needSave ? _savePreferencesSafely() : null;
     final tray = trayPort;
     if (tray != null) {

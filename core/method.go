@@ -187,11 +187,12 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	coreGCMethod:          action(handleForceGC),
 	coreMemoryMethod:      withoutArguments(handleGetMemoryStats),
 
-	configSetupMethod:    command(handleSetupConfig),
-	configUpdateMethod:   command(updateConfig),
-	configValidateMethod: withArguments(handleValidateConfig),
-	configDecryptMethod:  withFallible(handleDecryptConfig),
-	configReadMethod:     withFallible(handleReadConfig),
+	configSetupMethod:            command(handleSetupConfig),
+	configUpdateMethod:           command(updateConfig),
+	configValidateMethod:         withArguments(handleValidateConfig),
+	configDecryptMethod:          withFallible(handleDecryptConfig),
+	configReadMethod:             withFallible(handleReadConfig),
+	configWebRtcUdpBlockedMethod: withoutArguments(blockWebRTCUDP.Load),
 
 	profileBaseMethod:        withFallible(handleGetProfileBase),
 	profileOutboundsMethod:   withFallible(handleGetProfileOutbounds),

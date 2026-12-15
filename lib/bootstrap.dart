@@ -132,7 +132,7 @@ class Bootstrap {
     final profiles = await database.profilesDao.query().get();
     container.read(profilesProvider.notifier).reorder(profiles);
     loadAppLocalizations(
-      getLocaleForString(config.appSettingProps.locale) ??
+      appLocaleForSettings(config.appSettingProps.locale) ??
           WidgetsBinding.instance.platformDispatcher.locale,
     );
     await window?.init(version, config.windowProps);

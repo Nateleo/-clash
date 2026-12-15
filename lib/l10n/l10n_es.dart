@@ -4338,4 +4338,90 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get claudeEnv => 'Monitor Claude';
+
+  @override
+  String get geoStart => 'Configurar entorno';
+
+  @override
+  String get geoLaunchChrome => 'Abrir Chrome para IA';
+
+  @override
+  String get geoReady => 'Entorno configurado';
+
+  @override
+  String get geoStop => 'Cerrar y restaurar';
+
+  @override
+  String get geoNetworkCheck => 'Configurando…';
+
+  @override
+  String get geoChecking => 'Abriendo…';
+
+  @override
+  String get geoClosing => 'Restaurando…';
+
+  @override
+  String get geoFailure => 'Operación incompleta';
+
+  @override
+  String get geoStopped => 'Inicia el proxy en modo normal.';
+
+  @override
+  String get geoBrowser =>
+      'Google Chrome no está instalado. Instala la versión estable de escritorio.';
+
+  @override
+  String get geoNode => 'Elige un proxy en GLOBAL.';
+
+  @override
+  String geoProxy(int port) {
+    return 'No se pudo cambiar el proxy del sistema al puerto $port. Revisa los permisos y otras aplicaciones de proxy.';
+  }
+
+  @override
+  String get geoRoute =>
+      'Ruta TUN sin confirmar. Revisa permisos, controladores y otras VPN.';
+
+  @override
+  String get geoProbe =>
+      'TUN existe pero no se verificó la conexión de prueba por GLOBAL.';
+
+  @override
+  String get geoMissing =>
+      'No se pudo verificar la IP de Claude, las coordenadas o la zona horaria.';
+
+  @override
+  String get geoChanged => 'El proxy o la salida cambió. Configura de nuevo.';
+
+  @override
+  String get geoWebRtc =>
+      'No se pudo confirmar la desactivación de WebRTC UDP. Revisa el núcleo del proxy y las políticas de Chrome.';
+
+  @override
+  String get geoVerifyFailed =>
+      'Error al iniciar o verificar la ubicación. Revisa versión y políticas del navegador.';
+
+  @override
+  String get geoCleanup =>
+      'No se pudo cerrar la ventana o eliminar los temporales por completo.';
+
+  @override
+  String get geoConflict =>
+      'La autenticación del puerto impide la configuración automática.';
+
+  @override
+  String get geoRestore =>
+      'No se restauraron todos los ajustes. Revisa el proxy del sistema, sus variables y la zona horaria.';
+
+  @override
+  String get geoEnvironment =>
+      'No se pudieron actualizar las variables de entorno del proxy. Revisa los permisos.';
+
+  @override
+  String get geoDnsLeak =>
+      'Se detectó fuga de DNS tras activar TUN. Revisa el nodo y la configuración de DNS.';
+
+  @override
+  String get geoTimezone =>
+      'No se pudo cambiar la zona horaria del sistema al nodo de salida. Revisa los permisos.';
 }

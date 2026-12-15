@@ -106,6 +106,7 @@ void main() {
   Future<void> pumpRequests(
     WidgetTester tester, {
     Size size = _tableSize,
+    Locale? locale,
     Future<List<TrackerInfo>> Function()? connectionsReader,
     bool hotKeys = false,
   }) async {
@@ -116,6 +117,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final app = TestApp(
+      locale: locale,
       child: RequestsView(connectionsReader: connectionsReader),
     );
     await tester.pumpWidget(
@@ -1918,6 +1920,42 @@ void main() {
 
     await teardownView(tester);
   });
+
+  testWidgets(
+    'Requests and the add-condition dialog use Chinese on desktop',
+    (tester) async {
+      await pumpRequests(tester, locale: appLocaleForSettings(null));
+      expect(find.text('请求'), findsWidgets);
+      await tester.tap(addCondition);
+      await tester.pumpAndSettle();
+      for (final label in [
+        '添加条件',
+        '字段',
+        '主机',
+        '应用',
+        '规则',
+        '协议',
+        '条件',
+        '包含',
+        '不包含',
+        '等于',
+        '不等于',
+        '值',
+        '将筛出 0 条连接',
+        '取消',
+        '添加',
+      ]) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+      expect(find.text('Add condition'), findsNothing);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
 
   testWidgets('a search reads field conditions, and a condition added from '
       'the strip narrows the list until its chip is deleted', (tester) async {
